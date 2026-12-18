@@ -270,7 +270,6 @@
   const tahunSelect = document.getElementById('inputTahun');
   for (let y = 2024; y <= 2030; y++) { const opt = document.createElement('option'); opt.value = y; opt.textContent = y; tahunSelect.appendChild(opt); }
 
-  // === MODAL KODE AKSES SALDO AWAL ===
   function bukaModalSaldo() {
     const el = document.getElementById('saldoAwal');
     if (!el.hasAttribute('readonly')) { el.focus(); el.select(); return; }
@@ -307,7 +306,6 @@
     }
   });
 
-  // === CLOUD SYNC ===
   async function fetchCloudData() {
     showToast('☁️ Mengambil data dari server...', 'loading');
     try {
