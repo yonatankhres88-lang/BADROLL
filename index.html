@@ -3,71 +3,223 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BadRoll - Test Popup</title>
+<title>BadRoll - Log Pemakaian Harian</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-  body { font-family: Arial; padding: 20px; background: #f0f8ff; }
-  .container { max-width: 800px; margin: 0 auto; background: #fff; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
-  h1 { color: #2C5F8A; text-align: center; }
-  .btn { padding: 15px 30px; margin: 10px; border: none; border-radius: 8px; color: #fff; font-size: 16px; cursor: pointer; }
-  .btn1 { background: #E74C3C; }
-  .btn2 { background: #F39C12; }
-  .btn3 { background: #27AE60; }
-  .btn-unlock { background: #F39C12; padding: 8px 15px; }
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+  body { background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 30%, #E0F6FF 70%, #F0F8FF 100%); background-attachment: fixed; min-height: 100vh; padding: 20px; position: relative; overflow-x: hidden; }
+  body::before, body::after { content: ''; position: fixed; background: rgba(255,255,255,0.6); border-radius: 50%; z-index: 0; pointer-events: none; }
+  body::before { width: 200px; height: 80px; top: 10%; left: 5%; box-shadow: 60px -20px 0 -10px rgba(255,255,255,0.6), 120px 0 0 -20px rgba(255,255,255,0.6); }
+  body::after { width: 180px; height: 70px; top: 20%; right: 10%; box-shadow: 50px -15px 0 -10px rgba(255,255,255,0.6), 100px 5px 0 -15px rgba(255,255,255,0.6); }
   
-  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); z-index: 1000; justify-content: center; align-items: center; }
+  .container { max-width: 1500px; margin: 0 auto; background: rgba(255,255,255,0.95); border-radius: 20px; box-shadow: 0 20px 60px rgba(135,206,235,0.4); overflow: hidden; position: relative; z-index: 1; backdrop-filter: blur(10px); }
+  .header { background: linear-gradient(135deg, #4A90E2 0%, #5BA3F5 50%, #7FB3D5 100%); color: #fff; padding: 30px 25px; text-align: center; position: relative; overflow: hidden; }
+  .header::before { content: '🕊️'; position: absolute; top: 10px; left: 30px; font-size: 2em; opacity: 0.3; animation: fly 8s ease-in-out infinite; }
+  .header::after { content: '🕊️'; position: absolute; top: 15px; right: 40px; font-size: 1.5em; opacity: 0.3; animation: fly 10s ease-in-out infinite reverse; }
+  @keyframes fly { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(20px) translateY(-10px); } }
+  .header h1 { font-size: 2.2em; letter-spacing: 2px; margin-bottom: 8px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
+  .header p { opacity: 0.95; font-size: 1em; text-shadow: 1px 1px 2px rgba(0,0,0,0.15); }
+  
+  .control-bar { padding: 20px 25px; background: linear-gradient(180deg, #F0F8FF 0%, #E6F3FF 100%); border-bottom: 2px solid #B0E0E6; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; }
+  .control-group { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
+  .control-bar label { font-weight: 700; color: #2C5F8A; margin-right: 5px; font-size: 0.95em; }
+  .control-bar select, .control-bar input { padding: 8px 12px; border: 2px solid #7FB3D5; border-radius: 8px; font-size: 1em; background: #fff; color: #2C5F8A; font-weight: 600; transition: all 0.2s; }
+  .control-bar input[type="number"] { width: 130px; }
+  .control-bar select:focus, .control-bar input:focus { outline: none; border-color: #4A90E2; box-shadow: 0 0 0 3px rgba(74,144,226,0.2); }
+  .control-bar input[readonly] { background: #f0f0f0; cursor: pointer; color: #888; }
+  
+  .nav-buttons { display: flex; gap: 10px; }
+  .btn-nav { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9em; transition: all 0.25s; color: #fff; }
+  .btn-nav:hover { transform: translateY(-2px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+  .btn-prev { background: linear-gradient(135deg, #5BA3F5, #4A90E2); }
+  .btn-next { background: linear-gradient(135deg, #7FB3D5, #5BA3F5); }
+  .btn-review { background: linear-gradient(135deg, #F39C12, #E67E22); }
+  .btn-unlock { padding: 8px 12px; background: linear-gradient(135deg, #F39C12, #E67E22); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 1.1em; }
+
+  .info-box { margin: 20px 25px 0; padding: 20px; background: linear-gradient(135deg, #4A90E2 0%, #7FB3D5 100%); color: #fff; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; box-shadow: 0 8px 20px rgba(74,144,226,0.3); }
+  .info-item { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 10px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); }
+  .info-item .label { font-size: 0.85em; opacity: 0.9; margin-bottom: 5px; }
+  .info-item .value { font-size: 1.6em; font-weight: 700; }
+  .info-item.highlight { background: rgba(255,255,255,0.35); border-color: #fff; }
+
+  .input-buttons { padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%); display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; border-bottom: 2px solid #B0E0E6; }
+  .btn-input { padding: 15px 30px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1.1em; transition: all 0.25s; color: #fff; min-width: 180px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .btn-input:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+  .btn-shift1 { background: linear-gradient(135deg, #E74C3C, #C0392B); }
+  .btn-shift2 { background: linear-gradient(135deg, #F39C12, #D68910); }
+  .btn-shift3 { background: linear-gradient(135deg, #27AE60, #1E8449); }
+
+  .table-wrapper { padding: 20px; overflow: auto; max-height: 600px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.9em; }
+  thead th { background: linear-gradient(180deg, #2C5F8A, #1E4566); color: #fff; padding: 12px 8px; text-align: center; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #1E4566; }
+  th.shift1 { background: linear-gradient(180deg, #E74C3C, #C0392B) !important; border-color: #A93226; }
+  th.shift2 { background: linear-gradient(180deg, #F39C12, #D68910) !important; border-color: #B9770E; }
+  th.shift3 { background: linear-gradient(180deg, #27AE60, #1E8449) !important; border-color: #196F3D; }
+  th.total-col { background: linear-gradient(180deg, #8E44AD, #6C3483) !important; border-color: #5B2C6F; }
+  th.sisa-col { background: linear-gradient(180deg, #16A085, #0E6655) !important; border-color: #0B5345; }
+  
+  tbody td { padding: 8px; border: 1px solid #D4ECFF; text-align: center; background: #fff; }
+  td.tgl-col { background: linear-gradient(180deg, #E6F3FF, #D4ECFF); font-weight: 700; color: #2C5F8A; width: 60px; }
+  td.calc-col { background: linear-gradient(180deg, #FFF9E6, #FFF3CD); font-weight: 700; color: #B9770E; }
+  td.sisa-col { background: linear-gradient(180deg, #E8F8F5, #D1F2EB); font-weight: 700; color: #0B5345; }
+  td.sisa-col.negative { background: linear-gradient(180deg, #FDEDEC, #FADBD8); color: #922B21; }
+  
+  tfoot { background: linear-gradient(135deg, #4A90E2, #7FB3D5); }
+  .total-row td { padding: 15px 8px; border: 1px solid #2C5F8A; color: #fff; font-weight: 700; font-size: 1.05em; }
+  
+  .btn-edit { padding: 4px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; margin: 2px; transition: all 0.2s; font-weight: 700; }
+  .btn-edit:hover { transform: scale(1.1); }
+  .btn-edit-s1 { background: #E74C3C; color: #fff; }
+  .btn-edit-s2 { background: #F39C12; color: #fff; }
+  .btn-edit-s3 { background: #27AE60; color: #fff; }
+  
+  .action-bar { padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%); border-top: 2px solid #B0E0E6; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+  .btn { padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1em; transition: all 0.25s; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+  .btn-export { background: linear-gradient(135deg, #8E44AD, #6C3483); }
+  .btn-export-month { background: linear-gradient(135deg, #27AE60, #1E8449); }
+  
+  .footer { padding: 15px; text-align: center; background: linear-gradient(135deg, #2C5F8A, #1E4566); color: #B0E0E6; font-size: 0.85em; }
+
+  .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44,95,138,0.5); backdrop-filter: blur(4px); z-index: 1000; justify-content: center; align-items: center; }
   .modal-overlay.show { display: flex; }
-  .modal { background: #fff; border-radius: 15px; padding: 30px; min-width: 300px; max-width: 90%; box-shadow: 0 10px 40px rgba(0,0,0,0.3); }
-  .modal-header { font-size: 20px; font-weight: bold; margin-bottom: 20px; color: #2C5F8A; }
-  .modal-close { position: absolute; top: 10px; right: 15px; background: #E74C3C; color: #fff; border: none; width: 30px; height: 30px; border-radius: 50%; cursor: pointer; font-size: 16px; }
-  .form-group { margin-bottom: 15px; }
-  .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
-  .form-group input, .form-group select { width: 100%; padding: 10px; border: 2px solid #ddd; border-radius: 6px; font-size: 14px; box-sizing: border-box; }
-  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
-  .btn-save { background: #27AE60; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
-  .btn-cancel { background: #E74C3C; color: #fff; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; }
-  .error-msg { color: #E74C3C; font-size: 12px; margin-top: 5px; display: none; }
+  .modal { background: linear-gradient(180deg, #fff 0%, #F0F8FF 100%); border-radius: 15px; padding: 30px; min-width: 450px; max-width: 600px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideIn 0.3s; border: 2px solid #7FB3D5; max-height: 90vh; overflow-y: auto; position: relative; }
+  @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header { font-size: 1.5em; font-weight: 700; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #B0E0E6; color: #2C5F8A; padding-right: 40px; }
+  .modal-header.shift1 { color: #E74C3C; } .modal-header.shift2 { color: #F39C12; } .modal-header.shift3 { color: #27AE60; }
+  
+  .modal-close { position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; border: none; background: linear-gradient(135deg, #E74C3C, #C0392B); color: #fff; border-radius: 50%; font-size: 1.2em; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+  .modal-close:hover { transform: scale(1.1) rotate(90deg); background: linear-gradient(135deg, #C0392B, #922B21); }
+  
+  .form-group { margin-bottom: 20px; }
+  .form-group label { display: block; font-weight: 700; margin-bottom: 8px; color: #2C5F8A; font-size: 0.95em; }
+  .form-group label .required { color: #E74C3C; font-weight: 700; }
+  .form-group select, .form-group input { width: 100%; padding: 10px; border: 2px solid #7FB3D5; border-radius: 8px; font-size: 1em; background: #fff; color: #2C5F8A; font-weight: 600; transition: all 0.2s; }
+  .form-group select:focus, .form-group input:focus { outline: none; border-color: #4A90E2; box-shadow: 0 0 0 3px rgba(74,144,226,0.2); }
+  .form-group select.error, .form-group input.error { border-color: #E74C3C; background: #FDEDEC; }
+  .error-msg { color: #E74C3C; font-size: 0.85em; margin-top: 5px; font-weight: 600; display: none; }
   .error-msg.show { display: block; }
+  
+  .date-row { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 10px; }
+  
+  .modal-actions { display: flex; gap: 15px; justify-content: flex-end; margin-top: 25px; padding-top: 20px; border-top: 2px solid #B0E0E6; }
+  .btn-save { padding: 10px 25px; background: linear-gradient(135deg, #27AE60, #1E8449); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 1em; transition: all 0.25s; box-shadow: 0 4px 12px rgba(39,174,96,0.3); }
+  .btn-save:hover { background: linear-gradient(135deg, #1E8449, #196F3D); transform: translateY(-2px); }
+  .btn-cancel { padding: 10px 25px; background: linear-gradient(135deg, #E74C3C, #C0392B); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 1em; transition: all 0.25s; box-shadow: 0 4px 12px rgba(231,76,60,0.3); }
+  .btn-cancel:hover { background: linear-gradient(135deg, #C0392B, #922B21); transform: translateY(-2px); }
+
+  .month-list { list-style: none; padding: 0; }
+  .month-item { padding: 15px; margin: 10px 0; background: linear-gradient(180deg, #F0F8FF, #E6F3FF); border-radius: 10px; cursor: pointer; transition: all 0.2s; border: 2px solid #B0E0E6; }
+  .month-item:hover { background: linear-gradient(180deg, #E6F3FF, #D4ECFF); transform: translateX(5px); border-color: #4A90E2; }
+  .month-item .month-name { font-weight: 700; font-size: 1.1em; color: #2C5F8A; }
+  .month-item .month-info { font-size: 0.85em; color: #5BA3F5; margin-top: 5px; }
+  .month-item.has-data { border-left: 5px solid #27AE60; background: linear-gradient(180deg, #E8F8F5, #D1F2EB); }
+  .month-item.has-data .month-name { color: #27AE60; }
+
+  .toast { position: fixed; top: 20px; right: 20px; padding: 15px 25px; background: linear-gradient(135deg, #27AE60, #1E8449); color: #fff; border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); transform: translateX(400px); transition: transform 0.4s; z-index: 2000; font-weight: 600; }
+  .toast.show { transform: translateX(0); } .toast.error { background: linear-gradient(135deg, #E74C3C, #C0392B); } .toast.warning { background: linear-gradient(135deg, #F39C12, #D68910); }
+  .toast.loading { background: linear-gradient(135deg, #3498db, #2980b9); }
+  
+  @media (max-width: 768px) { .header h1 { font-size: 1.3em; } table { font-size: 0.75em; } th, td { padding: 4px 2px; } .modal { min-width: 90%; padding: 20px; } .control-bar { flex-direction: column; align-items: stretch; } .date-row { grid-template-columns: 1fr; } }
 </style>
 </head>
 <body>
 
 <div class="container">
-  <h1>🕊️ BadRoll - Test Popup</h1>
-  <p style="text-align:center;">Klik tombol di bawah untuk test popup:</p>
-  
-  <div style="text-align:center;">
-    <button class="btn btn1" onclick="openForm(1)">🔴 SHIFT 1</button>
-    <button class="btn btn2" onclick="openForm(2)">🟠 SHIFT 2</button>
-    <button class="btn btn3" onclick="openForm(3)">🟢 SHIFT 3</button>
+  <div class="header">
+    <h1>🕊️ BADROLL - LOG PEMAKAIAN HARIAN</h1>
+    <p>☁️ Cloud Sync • Multi Shift • Export Excel Rapi</p>
   </div>
-  
-  <div style="text-align:center; margin-top:20px;">
-    <label>Saldo Awal: </label>
-    <input type="number" id="saldoAwal" value="0" readonly style="width:100px; padding:8px;">
-    <button class="btn btn-unlock" onclick="bukaModalSaldo()">🔓</button>
+
+  <div class="control-bar">
+    <div class="control-group">
+      <div><label>📅 Bulan:</label><select id="bulan" onchange="loadData()"></select></div>
+      <div><label>📆 Tahun:</label><input type="number" id="tahun" value="2026" min="2020" max="2030" onchange="loadData()"></div>
+      <div class="nav-buttons">
+        <button class="btn-nav btn-prev" onclick="navigateMonth(-1)">◀ Sebelumnya</button>
+        <button class="btn-nav btn-next" onclick="navigateMonth(1)">Berikutnya ▶</button>
+      </div>
+    </div>
+    <div class="control-group">
+      <div style="display:flex; align-items:center; gap:5px;">
+        <label>📦 Saldo Awal:</label>
+        <input type="number" id="saldoAwal" value="0" min="0" placeholder="0" readonly style="cursor: not-allowed; background:#f0f0f0;">
+        <button class="btn-unlock" onclick="bukaModalSaldo()" title="Klik untuk edit Saldo Awal">🔓</button>
+      </div>
+      <button class="btn-nav btn-review" onclick="showReviewModal()">📋 Review Bulan Lain</button>
+    </div>
+  </div>
+
+  <div class="info-box">
+    <div class="info-item"><div class="label">Total Pemakaian</div><div class="value" id="infoTotPakai">-</div></div>
+    <div class="info-item"><div class="label">Total Badroll Baru</div><div class="value" id="infoTotBaru">-</div></div>
+    <div class="info-item"><div class="label">Total Berkurang</div><div class="value" id="infoTotKurang">-</div></div>
+    <div class="info-item highlight"><div class="label">SISA AKHIR BULAN</div><div class="value" id="infoSisaAkhir">-</div></div>
+  </div>
+
+  <div class="input-buttons">
+    <button class="btn-input btn-shift1" onclick="openForm(1)">🔴 INPUT SHIFT 1</button>
+    <button class="btn-input btn-shift2" onclick="openForm(2)">🟠 INPUT SHIFT 2</button>
+    <button class="btn-input btn-shift3" onclick="openForm(3)">🟢 INPUT SHIFT 3</button>
+  </div>
+
+  <div class="table-wrapper">
+    <table id="mainTable">
+      <thead>
+        <tr>
+          <th rowspan="2">Tgl</th>
+          <th colspan="3" class="shift1">SHIFT 1</th>
+          <th colspan="3" class="shift2">SHIFT 2</th>
+          <th colspan="3" class="shift3">SHIFT 3</th>
+          <th colspan="3" class="total-col">TOTAL HARIAN</th>
+          <th rowspan="2" class="sisa-col">Sisa Akhir</th>
+        </tr>
+        <tr>
+          <th class="shift1">Pakai</th><th class="shift1">Baru</th><th class="shift1">Aksi</th>
+          <th class="shift2">Pakai</th><th class="shift2">Baru</th><th class="shift2">Aksi</th>
+          <th class="shift3">Pakai</th><th class="shift3">Baru</th><th class="shift3">Aksi</th>
+          <th class="total-col">Pakai</th><th class="total-col">Baru</th><th class="total-col">Berkurang</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+      <tfoot>
+        <tr class="total-row">
+          <td>TOTAL</td>
+          <td id="totS1P">-</td><td id="totS1B">-</td><td>-</td>
+          <td id="totS2P">-</td><td id="totS2B">-</td><td>-</td>
+          <td id="totS3P">-</td><td id="totS3B">-</td><td>-</td>
+          <td id="totPakai">-</td><td id="totBaru">-</td><td id="totKurang">-</td>
+          <td id="totSisaAkhir">-</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="action-bar">
+    <button class="btn btn-export-month" onclick="exportExcelSingleMonth()">📥 Download 1 Bulan</button>
+    <button class="btn btn-export" onclick="exportExcel()">📊 Export Excel (1 Tahun)</button>
+  </div>
+
+  <div class="footer">
+    🕊️ BadRoll App 2026 | ☁️ Cloud Sync via JSONBin | Rumus: Berkurang = Pemakaian − Baru
   </div>
 </div>
 
-<!-- Modal Input -->
+<!-- Modal Form Input -->
 <div class="modal-overlay" id="modalOverlay">
-  <div class="modal" style="position:relative;">
-    <button class="modal-close" onclick="closeForm()">✕</button>
-    <div class="modal-header" id="modalHeader">📝 INPUT DATA</div>
+  <div class="modal">
+    <button class="modal-close" onclick="closeForm()" title="Tutup">✕</button>
+    <div class="modal-header" id="modalHeader">📝 INPUT DATA - SHIFT 1</div>
     <div class="form-group">
-      <label>Tanggal *</label>
-      <select id="inputTanggal"><option value="">-- Pilih --</option></select>
-      <div class="error-msg" id="errTanggal">Wajib diisi!</div>
+      <label>📅 Tanggal <span class="required">*</span></label>
+      <div class="date-row">
+        <div><select id="inputTanggal"><option value="">-- Tgl --</option></select><div class="error-msg" id="errTanggal">Tanggal wajib diisi!</div></div>
+        <div><select id="inputBulan"><option value="">-- Bulan --</option></select><div class="error-msg" id="errBulan">Bulan wajib diisi!</div></div>
+        <div><select id="inputTahun"><option value="">-- Tahun --</option></select><div class="error-msg" id="errTahun">Tahun wajib diisi!</div></div>
+      </div>
     </div>
-    <div class="form-group">
-      <label>Pemakaian *</label>
-      <input type="number" id="inputPemakaian" min="0" placeholder="0">
-      <div class="error-msg" id="errPemakaian">Wajib diisi!</div>
-    </div>
-    <div class="form-group">
-      <label>Badroll Baru *</label>
-      <input type="number" id="inputBaru" min="0" placeholder="0">
-      <div class="error-msg" id="errBaru">Wajib diisi!</div>
-    </div>
+    <div class="form-group"><label>📦 Pemakaian <span class="required">*</span></label><input type="number" id="inputPemakaian" min="0" placeholder="0"><div class="error-msg" id="errPemakaian">Pemakaian wajib diisi!</div></div>
+    <div class="form-group"><label>🆕 Badroll Baru <span class="required">*</span></label><input type="number" id="inputBaru" min="0" placeholder="0"><div class="error-msg" id="errBaru">Badroll Baru wajib diisi!</div></div>
     <div class="modal-actions">
       <button class="btn-save" onclick="saveForm()">💾 SAVE</button>
       <button class="btn-cancel" onclick="closeForm()">❌ CANCEL</button>
@@ -75,100 +227,455 @@
   </div>
 </div>
 
-<!-- Modal Saldo -->
+<!-- Modal Konfirmasi Timpa -->
+<div class="modal-overlay" id="confirmOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="document.getElementById('confirmOverlay').classList.remove('show')" title="Tutup">✕</button>
+    <div class="modal-header" style="color: #F39C12;">⚠️ PERINGATAN</div>
+    <p style="font-size: 1.1em; margin-bottom: 20px; color: #2C5F8A;">Data untuk tanggal ini sudah ada di shift yang sama. Apakah Anda ingin menimpa data?</p>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="confirmOverwrite(true)">✅ YA, TIMPA</button>
+      <button class="btn-cancel" onclick="confirmOverwrite(false)">❌ TIDAK, BATAL</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Review Bulan -->
+<div class="modal-overlay" id="reviewOverlay">
+  <div class="modal">
+    <button class="modal-close" onclick="closeReviewModal()" title="Tutup">✕</button>
+    <div class="modal-header" style="color: #F39C12;">📋 REVIEW BULAN</div>
+    <p style="margin-bottom: 15px; color: #5BA3F5;">Pilih bulan untuk melihat data:</p>
+    <ul class="month-list" id="monthList"></ul>
+  </div>
+</div>
+
+<!-- Modal Kode Akses Saldo Awal -->
 <div class="modal-overlay" id="modalSaldoOverlay">
-  <div class="modal" style="position:relative;">
-    <button class="modal-close" onclick="tutupModalSaldo()">✕</button>
-    <div class="modal-header" style="color:#F39C12;">🔒 KODE AKSES</div>
-    <p>Masukkan kode untuk edit Saldo Awal:</p>
+  <div class="modal" style="min-width:350px;">
+    <button class="modal-close" onclick="tutupModalSaldo()" title="Tutup">✕</button>
+    <div class="modal-header" style="color:#F39C12;">🔒 KODE AKSES SALDO AWAL</div>
+    <p style="margin-bottom:15px; color:#2C5F8A;">Masukkan kode untuk membuka kunci Saldo Awal:</p>
     <div class="form-group">
-      <input type="password" id="inputKodeSaldo" placeholder="Kode..." style="text-align:center; font-size:18px; letter-spacing:5px;">
+      <input type="password" id="inputKodeSaldo" placeholder="Masukkan kode..." style="font-size:1.2em; text-align:center; letter-spacing:5px;" onkeypress="if(event.key==='Enter') cekKodeModal()">
       <div class="error-msg" id="errKodeSaldo">❌ Kode salah! Gunakan: 000</div>
     </div>
     <div class="modal-actions">
-      <button class="btn-save" onclick="cekKodeModal()">✅ BUKA</button>
+      <button class="btn-save" onclick="cekKodeModal()">✅ BUKA KUNCI</button>
       <button class="btn-cancel" onclick="tutupModalSaldo()">❌ BATAL</button>
     </div>
   </div>
 </div>
 
+<div class="toast" id="toast">Data berhasil disimpan!</div>
+
 <script>
+  // ==========================================
+  // ⚙️ KONFIGURASI JSONBIN (GANTI DENGAN KODE ANDA!)
+  // ==========================================
+  const BIN_ID = '6b24d2a326847e55ce61d091'; 
+  const API_KEY = '$2a$10$rc3kDyhlaTsKNw1TfFP/8uQAP7J78W6.VTpyShXEV8lSKD81Bj'; 
+  // ==========================================
+
+  const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let currentShift = 0;
-  
-  // Init dropdown tanggal
-  const tglSelect = document.getElementById('inputTanggal');
-  for (let i = 1; i <= 31; i++) {
-    const opt = document.createElement('option');
-    opt.value = i; opt.textContent = i;
-    tglSelect.appendChild(opt);
-  }
+  let pendingData = null;
+  let appData = { data: {}, saldo: {} };
 
-  function openForm(shift) {
-    currentShift = shift;
-    document.getElementById('modalHeader').textContent = `📝 INPUT DATA - SHIFT ${shift}`;
-    document.getElementById('inputPemakaian').value = '';
-    document.getElementById('inputBaru').value = '';
-    document.getElementById('inputTanggal').value = '';
-    clearErrors();
-    document.getElementById('modalOverlay').classList.add('show');
-  }
+  const fmt = (v) => (v === 0 || v === '' || v === null || v === undefined) ? '-' : v;
 
-  function closeForm() {
-    document.getElementById('modalOverlay').classList.remove('show');
-  }
+  const bulanSelect = document.getElementById('bulan');
+  BULAN.forEach((b) => { const opt = document.createElement('option'); opt.value = b; opt.textContent = b.toUpperCase(); bulanSelect.appendChild(opt); });
+  const tahunSelect = document.getElementById('inputTahun');
+  for (let y = 2024; y <= 2030; y++) { const opt = document.createElement('option'); opt.value = y; opt.textContent = y; tahunSelect.appendChild(opt); }
 
-  function clearErrors() {
-    document.querySelectorAll('.error-msg').forEach(el => el.classList.remove('show'));
-  }
-
-  function saveForm() {
-    let valid = true;
-    clearErrors();
-    if (!document.getElementById('inputTanggal').value) {
-      document.getElementById('errTanggal').classList.add('show'); valid = false;
-    }
-    if (document.getElementById('inputPemakaian').value === '') {
-      document.getElementById('errPemakaian').classList.add('show'); valid = false;
-    }
-    if (document.getElementById('inputBaru').value === '') {
-      document.getElementById('errBaru').classList.add('show'); valid = false;
-    }
-    if (valid) {
-      alert(`✅ Data Shift ${currentShift} tersimpan!`);
-      closeForm();
-    } else {
-      alert('⚠️ Semua field wajib diisi!');
-    }
-  }
-
+  // === MODAL KODE AKSES SALDO AWAL ===
   function bukaModalSaldo() {
     const el = document.getElementById('saldoAwal');
-    if (!el.hasAttribute('readonly')) { el.focus(); return; }
+    if (!el.hasAttribute('readonly')) { el.focus(); el.select(); return; }
     document.getElementById('inputKodeSaldo').value = '';
     document.getElementById('errKodeSaldo').classList.remove('show');
     document.getElementById('modalSaldoOverlay').classList.add('show');
     setTimeout(() => document.getElementById('inputKodeSaldo').focus(), 100);
   }
-
-  function tutupModalSaldo() {
-    document.getElementById('modalSaldoOverlay').classList.remove('show');
-  }
-
+  function tutupModalSaldo() { document.getElementById('modalSaldoOverlay').classList.remove('show'); }
   function cekKodeModal() {
     const kode = document.getElementById('inputKodeSaldo').value;
     if (kode === '000') {
       const el = document.getElementById('saldoAwal');
       el.removeAttribute('readonly');
+      el.style.cursor = 'text';
       el.style.background = '#fff';
-      el.focus();
+      el.focus(); el.select();
       tutupModalSaldo();
-      alert('🔓 Saldo Awal terbuka!');
+      showToast('🔓 Saldo Awal terbuka untuk diedit', 'success');
     } else {
       document.getElementById('errKodeSaldo').classList.add('show');
       document.getElementById('inputKodeSaldo').value = '';
+      document.getElementById('inputKodeSaldo').focus();
     }
   }
-</script>
+  document.addEventListener('click', function(e) {
+    const el = document.getElementById('saldoAwal');
+    const modal = document.getElementById('modalSaldoOverlay');
+    if (!el.hasAttribute('readonly') && !el.contains(e.target) && !modal.contains(e.target) && e.target.tagName !== 'BUTTON') {
+      el.setAttribute('readonly', true);
+      el.style.cursor = 'not-allowed';
+      el.style.background = '#f0f0f0';
+      updateSaldoAwal();
+    }
+  });
 
+  // === CLOUD SYNC ===
+  async function fetchCloudData() {
+    showToast('☁️ Mengambil data dari server...', 'loading');
+    try {
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, { headers: { 'X-Master-Key': API_KEY } });
+      const result = await res.json();
+      if (result.record) {
+        appData = result.record;
+        if (!appData.data) appData.data = {};
+        if (!appData.saldo) appData.saldo = {};
+      }
+    } catch (e) { console.error("Gagal ambil data:", e); showToast('⚠️ Gagal koneksi ke server!', 'error'); }
+  }
+
+  async function saveCloudData() {
+    try {
+      await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+        method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
+        body: JSON.stringify(appData)
+      });
+    } catch (e) { console.error("Gagal simpan data:", e); showToast('⚠️ Gagal menyimpan ke server!', 'error'); }
+  }
+
+  function getDaysInMonth(bulan, tahun) { const idx = BULAN.indexOf(bulan) + 1; return new Date(tahun, idx, 0).getDate(); }
+
+  function initTable() {
+    const bulan = document.getElementById('bulan').value;
+    const tahun = parseInt(document.getElementById('tahun').value);
+    const days = getDaysInMonth(bulan, tahun);
+    const tbody = document.getElementById('tableBody');
+    tbody.innerHTML = '';
+    for (let i = 1; i <= days; i++) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="tgl-col">${i}</td>
+        <td id="s1p-${i}">-</td><td id="s1b-${i}">-</td><td><button class="btn-edit btn-edit-s1" onclick="editForm(1, ${i})">✏️</button></td>
+        <td id="s2p-${i}">-</td><td id="s2b-${i}">-</td><td><button class="btn-edit btn-edit-s2" onclick="editForm(2, ${i})">✏️</button></td>
+        <td id="s3p-${i}">-</td><td id="s3b-${i}">-</td><td><button class="btn-edit btn-edit-s3" onclick="editForm(3, ${i})">✏️</button></td>
+        <td class="calc-col" id="tp-${i}">-</td><td class="calc-col" id="tb-${i}">-</td><td class="calc-col" id="bk-${i}">-</td>
+        <td class="sisa-col" id="sa-${i}">-</td>`;
+      tbody.appendChild(tr);
+    }
+    calculateAll();
+  }
+
+  function calculateAll() {
+    const bulan = document.getElementById('bulan').value;
+    const tahun = document.getElementById('tahun').value;
+    const saldoAwal = appData.saldo[`${bulan}_${tahun}`] || 0;
+    document.getElementById('saldoAwal').value = saldoAwal;
+
+    let totS1P=0, totS1B=0, totS2P=0, totS2B=0, totS3P=0, totS3B=0, totPakai=0, totBaru=0, totKurang=0;
+    let sisaBerjalan = saldoAwal;
+    
+    document.querySelectorAll('#tableBody tr').forEach((row, i) => {
+      const s1p = parseFloat(document.getElementById(`s1p-${i+1}`).textContent) || 0;
+      const s1b = parseFloat(document.getElementById(`s1b-${i+1}`).textContent) || 0;
+      const s2p = parseFloat(document.getElementById(`s2p-${i+1}`).textContent) || 0;
+      const s2b = parseFloat(document.getElementById(`s2b-${i+1}`).textContent) || 0;
+      const s3p = parseFloat(document.getElementById(`s3p-${i+1}`).textContent) || 0;
+      const s3b = parseFloat(document.getElementById(`s3b-${i+1}`).textContent) || 0;
+      
+      totS1P += s1p; totS1B += s1b; totS2P += s2p; totS2B += s2b; totS3P += s3p; totS3B += s3b;
+      const tp = s1p + s2p + s3p; const tb = s1b + s2b + s3b; const bk = tp - tb;
+      totPakai += tp; totBaru += tb; totKurang += bk; sisaBerjalan -= bk;
+      
+      document.getElementById(`tp-${i+1}`).textContent = fmt(tp);
+      document.getElementById(`tb-${i+1}`).textContent = fmt(tb);
+      document.getElementById(`bk-${i+1}`).textContent = fmt(bk);
+      const sisaCell = document.getElementById(`sa-${i+1}`);
+      sisaCell.textContent = fmt(sisaBerjalan);
+      sisaCell.classList.toggle('negative', sisaBerjalan < 0);
+    });
+    
+    document.getElementById('totS1P').textContent = fmt(totS1P); document.getElementById('totS1B').textContent = fmt(totS1B);
+    document.getElementById('totS2P').textContent = fmt(totS2P); document.getElementById('totS2B').textContent = fmt(totS2B);
+    document.getElementById('totS3P').textContent = fmt(totS3P); document.getElementById('totS3B').textContent = fmt(totS3B);
+    document.getElementById('totPakai').textContent = fmt(totPakai); document.getElementById('totBaru').textContent = fmt(totBaru);
+    document.getElementById('totKurang').textContent = fmt(totKurang); document.getElementById('totSisaAkhir').textContent = fmt(sisaBerjalan);
+    
+    document.getElementById('infoTotPakai').textContent = fmt(totPakai);
+    document.getElementById('infoTotBaru').textContent = fmt(totBaru);
+    document.getElementById('infoTotKurang').textContent = fmt(totKurang);
+    document.getElementById('infoSisaAkhir').textContent = fmt(sisaBerjalan);
+  }
+
+  async function updateSaldoAwal() {
+    const bulan = document.getElementById('bulan').value;
+    const tahun = document.getElementById('tahun').value;
+    const saldo = document.getElementById('saldoAwal').value;
+    appData.saldo[`${bulan}_${tahun}`] = parseFloat(saldo) || 0;
+    await saveCloudData();
+    calculateAll();
+    showToast('💾 Saldo Awal tersimpan ke Cloud', 'success');
+  }
+
+  function navigateMonth(direction) {
+    const currentIdx = BULAN.indexOf(document.getElementById('bulan').value);
+    let newIdx = currentIdx + direction;
+    let tahun = parseInt(document.getElementById('tahun').value);
+    if (newIdx < 0) { newIdx = 11; tahun--; if (tahun < 2020) { showToast('⚠️ Tidak bisa mundur lebih dari 2020', 'warning'); return; } } 
+    else if (newIdx > 11) { newIdx = 0; tahun++; if (tahun > 2030) { showToast('⚠️ Tidak bisa maju lebih dari 2030', 'warning'); return; } }
+    document.getElementById('tahun').value = tahun;
+    document.getElementById('bulan').value = BULAN[newIdx];
+    loadData();
+  }
+
+  function showReviewModal() {
+    const tahun = document.getElementById('tahun').value;
+    const monthList = document.getElementById('monthList');
+    monthList.innerHTML = '';
+    BULAN.forEach(bulan => {
+      const key = `${bulan}_${tahun}`;
+      const hasData = appData.data[key] && Object.keys(appData.data[key]).length > 0;
+      const saldoAwal = appData.saldo[key] || 0;
+      const li = document.createElement('li');
+      li.className = 'month-item' + (hasData ? ' has-data' : '');
+      li.innerHTML = `<div class="month-name">${bulan} ${tahun} ${hasData ? '✅' : '⚪'}</div><div class="month-info">Saldo Awal: ${fmt(saldoAwal)} ${hasData ? '• Ada Data' : '• Belum Ada Data'}</div>`;
+      li.onclick = () => { document.getElementById('bulan').value = bulan; loadData(); closeReviewModal(); showToast(`📋 Beralih ke ${bulan} ${tahun}`); };
+      monthList.appendChild(li);
+    });
+    document.getElementById('reviewOverlay').classList.add('show');
+  }
+  function closeReviewModal() { document.getElementById('reviewOverlay').classList.remove('show'); }
+
+  function openForm(shift, tanggal = null, pemakaian = null, baru = null, bulanData = null, tahunData = null) {
+    currentShift = shift;
+    const bulan = document.getElementById('bulan').value;
+    const tahun = parseInt(document.getElementById('tahun').value);
+    clearErrors();
+    const tglSelect = document.getElementById('inputTanggal');
+    tglSelect.innerHTML = '<option value="">-- Tgl --</option>';
+    for (let i = 1; i <= 31; i++) { const opt = document.createElement('option'); opt.value = i; opt.textContent = i; tglSelect.appendChild(opt); }
+    const blnSelect = document.getElementById('inputBulan');
+    blnSelect.innerHTML = '<option value="">-- Bulan --</option>';
+    BULAN.forEach(b => { const opt = document.createElement('option'); opt.value = b; opt.textContent = b; blnSelect.appendChild(opt); });
+    if (tanggal && bulanData && tahunData) {
+      tglSelect.value = tanggal; blnSelect.value = bulanData; document.getElementById('inputTahun').value = tahunData;
+      document.getElementById('inputPemakaian').value = pemakaian; document.getElementById('inputBaru').value = baru;
+    } else {
+      blnSelect.value = bulan; document.getElementById('inputTahun').value = tahun;
+      document.getElementById('inputPemakaian').value = ''; document.getElementById('inputBaru').value = '';
+    }
+    const header = document.getElementById('modalHeader');
+    header.textContent = `📝 INPUT DATA - SHIFT ${shift}`;
+    header.className = `modal-header shift${shift}`;
+    document.getElementById('modalOverlay').classList.add('show');
+  }
+
+  function closeForm() { document.getElementById('modalOverlay').classList.remove('show'); currentShift = 0; pendingData = null; clearErrors(); }
+  function clearErrors() { document.querySelectorAll('.error-msg').forEach(el => el.classList.remove('show')); document.querySelectorAll('select, input').forEach(el => el.classList.remove('error')); }
+
+  function editForm(shift, tanggal) {
+    const s1p = parseFloat(document.getElementById(`s1p-${tanggal}`).textContent) || 0;
+    const s1b = parseFloat(document.getElementById(`s1b-${tanggal}`).textContent) || 0;
+    const s2p = parseFloat(document.getElementById(`s2p-${tanggal}`).textContent) || 0;
+    const s2b = parseFloat(document.getElementById(`s2b-${tanggal}`).textContent) || 0;
+    const s3p = parseFloat(document.getElementById(`s3p-${tanggal}`).textContent) || 0;
+    const s3b = parseFloat(document.getElementById(`s3b-${tanggal}`).textContent) || 0;
+    let pemakaian = 0, baru = 0;
+    if (shift === 1) { pemakaian = s1p; baru = s1b; } else if (shift === 2) { pemakaian = s2p; baru = s2b; } else if (shift === 3) { pemakaian = s3p; baru = s3b; }
+    openForm(shift, tanggal, pemakaian, baru, document.getElementById('bulan').value, parseInt(document.getElementById('tahun').value));
+  }
+
+  function validateForm() {
+    let valid = true; clearErrors();
+    const tgl = document.getElementById('inputTanggal').value;
+    const bln = document.getElementById('inputBulan').value;
+    const thn = document.getElementById('inputTahun').value;
+    const pakai = document.getElementById('inputPemakaian').value;
+    const br = document.getElementById('inputBaru').value;
+    if (!tgl) { document.getElementById('inputTanggal').classList.add('error'); document.getElementById('errTanggal').classList.add('show'); valid = false; }
+    if (!bln) { document.getElementById('inputBulan').classList.add('error'); document.getElementById('errBulan').classList.add('show'); valid = false; }
+    if (!thn) { document.getElementById('inputTahun').classList.add('error'); document.getElementById('errTahun').classList.add('show'); valid = false; }
+    if (pakai === '' || pakai === null) { document.getElementById('inputPemakaian').classList.add('error'); document.getElementById('errPemakaian').classList.add('show'); valid = false; }
+    if (br === '' || br === null) { document.getElementById('inputBaru').classList.add('error'); document.getElementById('errBaru').classList.add('show'); valid = false; }
+    return valid;
+  }
+
+  function saveForm() {
+    if (!validateForm()) { showToast('⚠️ Semua field wajib diisi!', 'error'); return; }
+    const tanggal = parseInt(document.getElementById('inputTanggal').value);
+    const bulan = document.getElementById('inputBulan').value;
+    const tahun = document.getElementById('inputTahun').value;
+    const pemakaian = parseFloat(document.getElementById('inputPemakaian').value) || 0;
+    const baru = parseFloat(document.getElementById('inputBaru').value) || 0;
+    const key = `${bulan}_${tahun}`;
+    
+    if (!appData.data[key]) appData.data[key] = {};
+    if (appData.data[key][tanggal] && appData.data[key][tanggal][`s${currentShift}p`] !== undefined) {
+      pendingData = { tanggal, bulan, tahun, pemakaian, baru };
+      document.getElementById('confirmOverlay').classList.add('show');
+      return;
+    }
+    saveToCloud(tanggal, bulan, tahun, pemakaian, baru);
+  }
+
+  async function saveToCloud(tanggal, bulan, tahun, pemakaian, baru) {
+    const key = `${bulan}_${tahun}`;
+    if (!appData.data[key]) appData.data[key] = {};
+    if (!appData.data[key][tanggal]) appData.data[key][tanggal] = {};
+    
+    appData.data[key][tanggal][`s${currentShift}p`] = pemakaian;
+    appData.data[key][tanggal][`s${currentShift}b`] = baru;
+    
+    await saveCloudData();
+    
+    const activeBulan = document.getElementById('bulan').value;
+    const activeTahun = document.getElementById('tahun').value;
+    if (bulan === activeBulan && tahun == activeTahun) {
+      document.getElementById(`s${currentShift}p-${tanggal}`).textContent = fmt(pemakaian);
+      document.getElementById(`s${currentShift}b-${tanggal}`).textContent = fmt(baru);
+      calculateAll();
+    }
+    closeForm();
+    showToast('✅ Data berhasil disimpan ke Cloud!');
+  }
+
+  function confirmOverwrite(overwrite) {
+    document.getElementById('confirmOverlay').classList.remove('show');
+    if (overwrite && pendingData) {
+      const { tanggal, bulan, tahun, pemakaian, baru } = pendingData;
+      saveToCloud(tanggal, bulan, tahun, pemakaian, baru);
+      showToast('✅ Data berhasil diperbarui di Cloud!');
+    } else { showToast('⚠️ Data tidak diubah', 'warning'); closeForm(); }
+  }
+
+  async function loadData() {
+    await fetchCloudData();
+    initTable();
+    const bulan = document.getElementById('bulan').value;
+    const tahun = document.getElementById('tahun').value;
+    const key = `${bulan}_${tahun}`;
+    const data = appData.data[key] || {};
+    
+    Object.keys(data).forEach(tanggal => {
+      const t = parseInt(tanggal); const d = data[tanggal];
+      if (d.s1p !== undefined) document.getElementById(`s1p-${t}`).textContent = fmt(d.s1p);
+      if (d.s1b !== undefined) document.getElementById(`s1b-${t}`).textContent = fmt(d.s1b);
+      if (d.s2p !== undefined) document.getElementById(`s2p-${t}`).textContent = fmt(d.s2p);
+      if (d.s2b !== undefined) document.getElementById(`s2b-${t}`).textContent = fmt(d.s2b);
+      if (d.s3p !== undefined) document.getElementById(`s3p-${t}`).textContent = fmt(d.s3p);
+      if (d.s3b !== undefined) document.getElementById(`s3b-${t}`).textContent = fmt(d.s3b);
+    });
+    calculateAll();
+  }
+
+  function createMonthSheet(bulan, tahun, wb) {
+    const days = getDaysInMonth(bulan, tahun);
+    const key = `${bulan}_${tahun}`;
+    const saldoAwal = appData.saldo[key] || 0;
+    const data = appData.data[key] || {};
+    
+    const styleTitle = { font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 }, fill: { fgColor: { rgb: "2C5F8A" } }, alignment: { horizontal: "center", vertical: "center" } };
+    const styleHeader = { font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 }, fill: { fgColor: { rgb: "4A90E2" } }, alignment: { horizontal: "center", vertical: "center" }, border: { top: {style:"thin"}, bottom: {style:"thin"}, left: {style:"thin"}, right: {style:"thin"} } };
+    const styleHeaderShift1 = { ...styleHeader, fill: { fgColor: { rgb: "E74C3C" } } };
+    const styleHeaderShift2 = { ...styleHeader, fill: { fgColor: { rgb: "F39C12" } } };
+    const styleHeaderShift3 = { ...styleHeader, fill: { fgColor: { rgb: "27AE60" } } };
+    const styleHeaderTotal = { ...styleHeader, fill: { fgColor: { rgb: "8E44AD" } } };
+    const styleHeaderSisa = { ...styleHeader, fill: { fgColor: { rgb: "16A085" } } };
+    const styleData = { border: { top: {style:"thin"}, bottom: {style:"thin"}, left: {style:"thin"}, right: {style:"thin"} }, alignment: { horizontal: "center" } };
+    const styleTotalRow = { font: { bold: true, color: { rgb: "FFFFFF" } }, fill: { fgColor: { rgb: "4A90E2" } }, border: { top: {style:"thin"}, bottom: {style:"thin"}, left: {style:"thin"}, right: {style:"thin"} }, alignment: { horizontal: "center" } };
+
+    const wsData = [
+      [`PEMAKAIAN BADROLL HARIAN - ${bulan.toUpperCase()} ${tahun}`],
+      [],
+      [`Saldo Awal: ${fmt(saldoAwal)}`],
+      [],
+      ['Tgl', 'SHIFT 1', '', 'SHIFT 2', '', 'SHIFT 3', '', 'TOTAL HARIAN', '', '', 'SISA AKHIR'],
+      ['', 'Pakai', 'Baru', 'Pakai', 'Baru', 'Pakai', 'Baru', 'Total Pakai', 'Total Baru', 'Berkurang', '']
+    ];
+    
+    let totS1P=0, totS1B=0, totS2P=0, totS2B=0, totS3P=0, totS3B=0, totPakai=0, totBaru=0, totKurang=0;
+    let sisaBerjalan = saldoAwal;
+    
+    for (let i = 1; i <= days; i++) {
+      const d = data[i] || {};
+      const s1p = d.s1p || 0, s1b = d.s1b || 0;
+      const s2p = d.s2p || 0, s2b = d.s2b || 0;
+      const s3p = d.s3p || 0, s3b = d.s3b || 0;
+      const tp = s1p + s2p + s3p; const tb = s1b + s2b + s3b; const bk = tp - tb;
+      sisaBerjalan -= bk;
+      totS1P += s1p; totS1B += s1b; totS2P += s2p; totS2B += s2b; totS3P += s3p; totS3B += s3b;
+      totPakai += tp; totBaru += tb; totKurang += bk;
+      wsData.push([i, fmt(s1p), fmt(s1b), fmt(s2p), fmt(s2b), fmt(s3p), fmt(s3b), fmt(tp), fmt(tb), fmt(bk), fmt(sisaBerjalan)]);
+    }
+    wsData.push([]);
+    wsData.push(['TOTAL', fmt(totS1P), fmt(totS1B), fmt(totS2P), fmt(totS2B), fmt(totS3P), fmt(totS3B), fmt(totPakai), fmt(totBaru), fmt(totKurang), fmt(sisaBerjalan)]);
+    
+    const ws = XLSX.utils.aoa_to_sheet(wsData);
+    ws['!merges'] = [
+      { s: {r:0, c:0}, e: {r:0, c:10} }, { s: {r:2, c:0}, e: {r:2, c:1} },
+      { s: {r:4, c:0}, e: {r:5, c:0} }, { s: {r:4, c:1}, e: {r:4, c:2} },
+      { s: {r:4, c:3}, e: {r:4, c:4} }, { s: {r:4, c:5}, e: {r:4, c:6} },
+      { s: {r:4, c:7}, e: {r:4, c:9} }, { s: {r:4, c:10}, e: {r:5, c:10} }
+    ];
+    ws['!cols'] = [{wch:6},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:10},{wch:12},{wch:12},{wch:12},{wch:12}];
+
+    const range = XLSX.utils.decode_range(ws['!ref']);
+    for (let R = range.s.r; R <= range.e.r; ++R) {
+      for (let C = range.s.c; C <= range.e.c; ++C) {
+        const cell_ref = XLSX.utils.encode_cell({c:C, r:R});
+        if (!ws[cell_ref]) continue;
+        if (R === 0) ws[cell_ref].s = styleTitle;
+        else if (R === 4 || R === 5) {
+          if (C === 0) ws[cell_ref].s = styleHeader;
+          else if (C >= 1 && C <= 2) ws[cell_ref].s = styleHeaderShift1;
+          else if (C >= 3 && C <= 4) ws[cell_ref].s = styleHeaderShift2;
+          else if (C >= 5 && C <= 6) ws[cell_ref].s = styleHeaderShift3;
+          else if (C >= 7 && C <= 9) ws[cell_ref].s = styleHeaderTotal;
+          else if (C === 10) ws[cell_ref].s = styleHeaderSisa;
+        }
+        else if (R === wsData.length - 1) ws[cell_ref].s = styleTotalRow;
+        else if (R > 5 && R < wsData.length - 2) ws[cell_ref].s = styleData;
+      }
+    }
+    
+    if (wb) XLSX.utils.book_append_sheet(wb, ws, bulan);
+    return ws;
+  }
+
+  function exportExcelSingleMonth() {
+    const bulan = document.getElementById('bulan').value;
+    const tahun = parseInt(document.getElementById('tahun').value);
+    const wb = XLSX.utils.book_new();
+    createMonthSheet(bulan, tahun, wb);
+    XLSX.writeFile(wb, `BadRoll_${bulan}_${tahun}.xlsx`);
+    showToast(`📥 File BadRoll_${bulan}_${tahun}.xlsx berhasil diunduh!`);
+  }
+
+  function exportExcel() {
+    const tahun = parseInt(document.getElementById('tahun').value);
+    const wb = XLSX.utils.book_new();
+    BULAN.forEach(bulan => createMonthSheet(bulan, tahun, wb));
+    XLSX.writeFile(wb, `BadRoll_${tahun}.xlsx`);
+    showToast(`📊 File BadRoll_${tahun}.xlsx berhasil diunduh!`);
+  }
+
+  function showToast(msg, type = 'success') {
+    const t = document.getElementById('toast');
+    t.textContent = msg; t.className = 'toast show ' + type;
+    setTimeout(() => t.className = 'toast', 2500);
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    const now = new Date();
+    bulanSelect.value = BULAN[now.getMonth()];
+    document.getElementById('tahun').value = now.getFullYear();
+    loadData();
+  });
+</script>
 </body>
 </html>
