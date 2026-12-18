@@ -3,10 +3,9 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BadRoll - Log Pemakaian Harian (Cloud Sync)</title>
+<title>BadRoll - Log Pemakaian Harian</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
-  /* CSS TEMA LANGIT (SAMA SEPERTI SEBELUMNYA - UNPINNED) */
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
   body { background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 30%, #E0F6FF 70%, #F0F8FF 100%); background-attachment: fixed; min-height: 100vh; padding: 20px; position: relative; overflow-x: hidden; }
   body::before, body::after { content: ''; position: fixed; background: rgba(255,255,255,0.6); border-radius: 50%; z-index: 0; pointer-events: none; }
@@ -27,6 +26,7 @@
   .control-bar select, .control-bar input { padding: 8px 12px; border: 2px solid #7FB3D5; border-radius: 8px; font-size: 1em; background: #fff; color: #2C5F8A; font-weight: 600; transition: all 0.2s; }
   .control-bar input[type="number"] { width: 130px; }
   .control-bar select:focus, .control-bar input:focus { outline: none; border-color: #4A90E2; box-shadow: 0 0 0 3px rgba(74,144,226,0.2); }
+  .control-bar input[readonly] { background: #f0f0f0; cursor: pointer; color: #888; }
   
   .nav-buttons { display: flex; gap: 10px; }
   .btn-nav { padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.9em; transition: all 0.25s; color: #fff; }
@@ -34,6 +34,7 @@
   .btn-prev { background: linear-gradient(135deg, #5BA3F5, #4A90E2); }
   .btn-next { background: linear-gradient(135deg, #7FB3D5, #5BA3F5); }
   .btn-review { background: linear-gradient(135deg, #F39C12, #E67E22); }
+  .btn-unlock { padding: 8px 12px; background: linear-gradient(135deg, #F39C12, #E67E22); color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 1.1em; }
 
   .info-box { margin: 20px 25px 0; padding: 20px; background: linear-gradient(135deg, #4A90E2 0%, #7FB3D5 100%); color: #fff; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; box-shadow: 0 8px 20px rgba(74,144,226,0.3); }
   .info-item { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 10px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); }
@@ -140,16 +141,20 @@
       </div>
     </div>
     <div class="control-group">
-      <div><label>📦 Saldo Awal:</label><input type="number" id="saldoAwal" value="0" min="0" placeholder="0" oninput="updateSaldoAwal()"></div>
+      <div style="display:flex; align-items:center; gap:5px;">
+        <label>📦 Saldo Awal:</label>
+        <input type="number" id="saldoAwal" value="0" min="0" placeholder="0" readonly style="cursor: not-allowed; background:#f0f0f0;">
+        <button class="btn-unlock" onclick="bukaModalSaldo()" title="Klik untuk edit Saldo Awal">🔓</button>
+      </div>
       <button class="btn-nav btn-review" onclick="showReviewModal()">📋 Review Bulan Lain</button>
     </div>
   </div>
 
   <div class="info-box">
-    <div class="info-item"><div class="label">Total Pemakaian</div><div class="value" id="infoTotPakai">0</div></div>
-    <div class="info-item"><div class="label">Total Badroll Baru</div><div class="value" id="infoTotBaru">0</div></div>
-    <div class="info-item"><div class="label">Total Berkurang</div><div class="value" id="infoTotKurang">0</div></div>
-    <div class="info-item highlight"><div class="label">SISA AKHIR BULAN</div><div class="value" id="infoSisaAkhir">0</div></div>
+    <div class="info-item"><div class="label">Total Pemakaian</div><div class="value" id="infoTotPakai">-</div></div>
+    <div class="info-item"><div class="label">Total Badroll Baru</div><div class="value" id="infoTotBaru">-</div></div>
+    <div class="info-item"><div class="label">Total Berkurang</div><div class="value" id="infoTotKurang">-</div></div>
+    <div class="info-item highlight"><div class="label">SISA AKHIR BULAN</div><div class="value" id="infoSisaAkhir">-</div></div>
   </div>
 
   <div class="input-buttons">
@@ -180,11 +185,11 @@
       <tfoot>
         <tr class="total-row">
           <td>TOTAL</td>
-          <td id="totS1P">0</td><td id="totS1B">0</td><td>-</td>
-          <td id="totS2P">0</td><td id="totS2B">0</td><td>-</td>
-          <td id="totS3P">0</td><td id="totS3B">0</td><td>-</td>
-          <td id="totPakai">0</td><td id="totBaru">0</td><td id="totKurang">0</td>
-          <td id="totSisaAkhir">0</td>
+          <td id="totS1P">-</td><td id="totS1B">-</td><td>-</td>
+          <td id="totS2P">-</td><td id="totS2B">-</td><td>-</td>
+          <td id="totS3P">-</td><td id="totS3B">-</td><td>-</td>
+          <td id="totPakai">-</td><td id="totBaru">-</td><td id="totKurang">-</td>
+          <td id="totSisaAkhir">-</td>
         </tr>
       </tfoot>
     </table>
@@ -245,61 +250,104 @@
   </div>
 </div>
 
+<!-- Modal Kode Akses Saldo Awal -->
+<div class="modal-overlay" id="modalSaldoOverlay">
+  <div class="modal" style="min-width:350px;">
+    <button class="modal-close" onclick="tutupModalSaldo()" title="Tutup">✕</button>
+    <div class="modal-header" style="color:#F39C12;">🔒 KODE AKSES SALDO AWAL</div>
+    <p style="margin-bottom:15px; color:#2C5F8A;">Masukkan kode untuk membuka kunci Saldo Awal:</p>
+    <div class="form-group">
+      <input type="password" id="inputKodeSaldo" placeholder="Masukkan kode..." style="font-size:1.2em; text-align:center; letter-spacing:5px;" onkeypress="if(event.key==='Enter') cekKodeModal()">
+      <div class="error-msg" id="errKodeSaldo">❌ Kode salah! Gunakan: 000</div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-save" onclick="cekKodeModal()">✅ BUKA KUNCI</button>
+      <button class="btn-cancel" onclick="tutupModalSaldo()">❌ BATAL</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast">Data berhasil disimpan!</div>
 
 <script>
   // ==========================================
-  // ⚙️ KONFIGURASI JSONBIN (GANTI BAGIAN INI!)
+  // ⚙️ KONFIGURASI JSONBIN (GANTI DENGAN KODE ANDA!)
   // ==========================================
   const BIN_ID = '6b24d2a326847e55ce61d091'; 
-  const API_KEY = '$2a$10$rc3kDyhlaTsKNw1TfFP/8uQAP7J78W6.VTpyShXEV8lSKD81BjH0O'; 
+  const API_KEY = '$2a$10$rc3kDyhlaTsKNw1TfFP/8uQAP7J78W6.VTpyShXEV8lSKD81Bj
+'; 
   // ==========================================
 
   const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let currentShift = 0;
   let pendingData = null;
-  
-  // Struktur data utama di Cloud
   let appData = { data: {}, saldo: {} };
+
+  const fmt = (v) => (v === 0 || v === '' || v === null || v === undefined) ? '-' : v;
 
   const bulanSelect = document.getElementById('bulan');
   BULAN.forEach((b) => { const opt = document.createElement('option'); opt.value = b; opt.textContent = b.toUpperCase(); bulanSelect.appendChild(opt); });
   const tahunSelect = document.getElementById('inputTahun');
   for (let y = 2024; y <= 2030; y++) { const opt = document.createElement('option'); opt.value = y; opt.textContent = y; tahunSelect.appendChild(opt); }
 
-  // === FUNGSI CLOUD SYNC ===
+  // === MODAL KODE AKSES SALDO AWAL ===
+  function bukaModalSaldo() {
+    const el = document.getElementById('saldoAwal');
+    if (!el.hasAttribute('readonly')) { el.focus(); el.select(); return; }
+    document.getElementById('inputKodeSaldo').value = '';
+    document.getElementById('errKodeSaldo').classList.remove('show');
+    document.getElementById('modalSaldoOverlay').classList.add('show');
+    setTimeout(() => document.getElementById('inputKodeSaldo').focus(), 100);
+  }
+  function tutupModalSaldo() { document.getElementById('modalSaldoOverlay').classList.remove('show'); }
+  function cekKodeModal() {
+    const kode = document.getElementById('inputKodeSaldo').value;
+    if (kode === '000') {
+      const el = document.getElementById('saldoAwal');
+      el.removeAttribute('readonly');
+      el.style.cursor = 'text';
+      el.style.background = '#fff';
+      el.focus(); el.select();
+      tutupModalSaldo();
+      showToast('🔓 Saldo Awal terbuka untuk diedit', 'success');
+    } else {
+      document.getElementById('errKodeSaldo').classList.add('show');
+      document.getElementById('inputKodeSaldo').value = '';
+      document.getElementById('inputKodeSaldo').focus();
+    }
+  }
+  document.addEventListener('click', function(e) {
+    const el = document.getElementById('saldoAwal');
+    const modal = document.getElementById('modalSaldoOverlay');
+    if (!el.hasAttribute('readonly') && !el.contains(e.target) && !modal.contains(e.target) && e.target.tagName !== 'BUTTON') {
+      el.setAttribute('readonly', true);
+      el.style.cursor = 'not-allowed';
+      el.style.background = '#f0f0f0';
+      updateSaldoAwal();
+    }
+  });
+
+  // === CLOUD SYNC ===
   async function fetchCloudData() {
     showToast('☁️ Mengambil data dari server...', 'loading');
     try {
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
-        headers: { 'X-Master-Key': API_KEY }
-      });
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, { headers: { 'X-Master-Key': API_KEY } });
       const result = await res.json();
       if (result.record) {
         appData = result.record;
         if (!appData.data) appData.data = {};
         if (!appData.saldo) appData.saldo = {};
       }
-    } catch (e) {
-      console.error("Gagal ambil data:", e);
-      showToast('⚠️ Gagal koneksi ke server!', 'error');
-    }
+    } catch (e) { console.error("Gagal ambil data:", e); showToast('⚠️ Gagal koneksi ke server!', 'error'); }
   }
 
   async function saveCloudData() {
     try {
       await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Master-Key': API_KEY
-        },
+        method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
         body: JSON.stringify(appData)
       });
-    } catch (e) {
-      console.error("Gagal simpan data:", e);
-      showToast('⚠️ Gagal menyimpan ke server!', 'error');
-    }
+    } catch (e) { console.error("Gagal simpan data:", e); showToast('⚠️ Gagal menyimpan ke server!', 'error'); }
   }
 
   function getDaysInMonth(bulan, tahun) { const idx = BULAN.indexOf(bulan) + 1; return new Date(tahun, idx, 0).getDate(); }
@@ -314,11 +362,11 @@
       const tr = document.createElement('tr');
       tr.innerHTML = `
         <td class="tgl-col">${i}</td>
-        <td id="s1p-${i}">0</td><td id="s1b-${i}">0</td><td><button class="btn-edit btn-edit-s1" onclick="editForm(1, ${i})">✏️</button></td>
-        <td id="s2p-${i}">0</td><td id="s2b-${i}">0</td><td><button class="btn-edit btn-edit-s2" onclick="editForm(2, ${i})">✏️</button></td>
-        <td id="s3p-${i}">0</td><td id="s3b-${i}">0</td><td><button class="btn-edit btn-edit-s3" onclick="editForm(3, ${i})">✏️</button></td>
-        <td class="calc-col" id="tp-${i}">0</td><td class="calc-col" id="tb-${i}">0</td><td class="calc-col" id="bk-${i}">0</td>
-        <td class="sisa-col" id="sa-${i}">0</td>`;
+        <td id="s1p-${i}">-</td><td id="s1b-${i}">-</td><td><button class="btn-edit btn-edit-s1" onclick="editForm(1, ${i})">✏️</button></td>
+        <td id="s2p-${i}">-</td><td id="s2b-${i}">-</td><td><button class="btn-edit btn-edit-s2" onclick="editForm(2, ${i})">✏️</button></td>
+        <td id="s3p-${i}">-</td><td id="s3b-${i}">-</td><td><button class="btn-edit btn-edit-s3" onclick="editForm(3, ${i})">✏️</button></td>
+        <td class="calc-col" id="tp-${i}">-</td><td class="calc-col" id="tb-${i}">-</td><td class="calc-col" id="bk-${i}">-</td>
+        <td class="sisa-col" id="sa-${i}">-</td>`;
       tbody.appendChild(tr);
     }
     calculateAll();
@@ -345,24 +393,24 @@
       const tp = s1p + s2p + s3p; const tb = s1b + s2b + s3b; const bk = tp - tb;
       totPakai += tp; totBaru += tb; totKurang += bk; sisaBerjalan -= bk;
       
-      document.getElementById(`tp-${i+1}`).textContent = tp;
-      document.getElementById(`tb-${i+1}`).textContent = tb;
-      document.getElementById(`bk-${i+1}`).textContent = bk;
+      document.getElementById(`tp-${i+1}`).textContent = fmt(tp);
+      document.getElementById(`tb-${i+1}`).textContent = fmt(tb);
+      document.getElementById(`bk-${i+1}`).textContent = fmt(bk);
       const sisaCell = document.getElementById(`sa-${i+1}`);
-      sisaCell.textContent = sisaBerjalan;
+      sisaCell.textContent = fmt(sisaBerjalan);
       sisaCell.classList.toggle('negative', sisaBerjalan < 0);
     });
     
-    document.getElementById('totS1P').textContent = totS1P; document.getElementById('totS1B').textContent = totS1B;
-    document.getElementById('totS2P').textContent = totS2P; document.getElementById('totS2B').textContent = totS2B;
-    document.getElementById('totS3P').textContent = totS3P; document.getElementById('totS3B').textContent = totS3B;
-    document.getElementById('totPakai').textContent = totPakai; document.getElementById('totBaru').textContent = totBaru;
-    document.getElementById('totKurang').textContent = totKurang; document.getElementById('totSisaAkhir').textContent = sisaBerjalan;
+    document.getElementById('totS1P').textContent = fmt(totS1P); document.getElementById('totS1B').textContent = fmt(totS1B);
+    document.getElementById('totS2P').textContent = fmt(totS2P); document.getElementById('totS2B').textContent = fmt(totS2B);
+    document.getElementById('totS3P').textContent = fmt(totS3P); document.getElementById('totS3B').textContent = fmt(totS3B);
+    document.getElementById('totPakai').textContent = fmt(totPakai); document.getElementById('totBaru').textContent = fmt(totBaru);
+    document.getElementById('totKurang').textContent = fmt(totKurang); document.getElementById('totSisaAkhir').textContent = fmt(sisaBerjalan);
     
-    document.getElementById('infoTotPakai').textContent = totPakai.toLocaleString('id-ID');
-    document.getElementById('infoTotBaru').textContent = totBaru.toLocaleString('id-ID');
-    document.getElementById('infoTotKurang').textContent = totKurang.toLocaleString('id-ID');
-    document.getElementById('infoSisaAkhir').textContent = sisaBerjalan.toLocaleString('id-ID');
+    document.getElementById('infoTotPakai').textContent = fmt(totPakai);
+    document.getElementById('infoTotBaru').textContent = fmt(totBaru);
+    document.getElementById('infoTotKurang').textContent = fmt(totKurang);
+    document.getElementById('infoSisaAkhir').textContent = fmt(sisaBerjalan);
   }
 
   async function updateSaldoAwal() {
@@ -372,6 +420,7 @@
     appData.saldo[`${bulan}_${tahun}`] = parseFloat(saldo) || 0;
     await saveCloudData();
     calculateAll();
+    showToast('💾 Saldo Awal tersimpan ke Cloud', 'success');
   }
 
   function navigateMonth(direction) {
@@ -395,7 +444,7 @@
       const saldoAwal = appData.saldo[key] || 0;
       const li = document.createElement('li');
       li.className = 'month-item' + (hasData ? ' has-data' : '');
-      li.innerHTML = `<div class="month-name">${bulan} ${tahun} ${hasData ? '✅' : '⚪'}</div><div class="month-info">Saldo Awal: ${saldoAwal} ${hasData ? '• Ada Data' : '• Belum Ada Data'}</div>`;
+      li.innerHTML = `<div class="month-name">${bulan} ${tahun} ${hasData ? '✅' : '⚪'}</div><div class="month-info">Saldo Awal: ${fmt(saldoAwal)} ${hasData ? '• Ada Data' : '• Belum Ada Data'}</div>`;
       li.onclick = () => { document.getElementById('bulan').value = bulan; loadData(); closeReviewModal(); showToast(`📋 Beralih ke ${bulan} ${tahun}`); };
       monthList.appendChild(li);
     });
@@ -488,8 +537,8 @@
     const activeBulan = document.getElementById('bulan').value;
     const activeTahun = document.getElementById('tahun').value;
     if (bulan === activeBulan && tahun == activeTahun) {
-      document.getElementById(`s${currentShift}p-${tanggal}`).textContent = pemakaian;
-      document.getElementById(`s${currentShift}b-${tanggal}`).textContent = baru;
+      document.getElementById(`s${currentShift}p-${tanggal}`).textContent = fmt(pemakaian);
+      document.getElementById(`s${currentShift}b-${tanggal}`).textContent = fmt(baru);
       calculateAll();
     }
     closeForm();
@@ -515,12 +564,12 @@
     
     Object.keys(data).forEach(tanggal => {
       const t = parseInt(tanggal); const d = data[tanggal];
-      if (d.s1p !== undefined) document.getElementById(`s1p-${t}`).textContent = d.s1p;
-      if (d.s1b !== undefined) document.getElementById(`s1b-${t}`).textContent = d.s1b;
-      if (d.s2p !== undefined) document.getElementById(`s2p-${t}`).textContent = d.s2p;
-      if (d.s2b !== undefined) document.getElementById(`s2b-${t}`).textContent = d.s2b;
-      if (d.s3p !== undefined) document.getElementById(`s3p-${t}`).textContent = d.s3p;
-      if (d.s3b !== undefined) document.getElementById(`s3b-${t}`).textContent = d.s3b;
+      if (d.s1p !== undefined) document.getElementById(`s1p-${t}`).textContent = fmt(d.s1p);
+      if (d.s1b !== undefined) document.getElementById(`s1b-${t}`).textContent = fmt(d.s1b);
+      if (d.s2p !== undefined) document.getElementById(`s2p-${t}`).textContent = fmt(d.s2p);
+      if (d.s2b !== undefined) document.getElementById(`s2b-${t}`).textContent = fmt(d.s2b);
+      if (d.s3p !== undefined) document.getElementById(`s3p-${t}`).textContent = fmt(d.s3p);
+      if (d.s3b !== undefined) document.getElementById(`s3b-${t}`).textContent = fmt(d.s3b);
     });
     calculateAll();
   }
@@ -544,7 +593,7 @@
     const wsData = [
       [`PEMAKAIAN BADROLL HARIAN - ${bulan.toUpperCase()} ${tahun}`],
       [],
-      [`Saldo Awal: ${saldoAwal}`],
+      [`Saldo Awal: ${fmt(saldoAwal)}`],
       [],
       ['Tgl', 'SHIFT 1', '', 'SHIFT 2', '', 'SHIFT 3', '', 'TOTAL HARIAN', '', '', 'SISA AKHIR'],
       ['', 'Pakai', 'Baru', 'Pakai', 'Baru', 'Pakai', 'Baru', 'Total Pakai', 'Total Baru', 'Berkurang', '']
@@ -562,10 +611,10 @@
       sisaBerjalan -= bk;
       totS1P += s1p; totS1B += s1b; totS2P += s2p; totS2B += s2b; totS3P += s3p; totS3B += s3b;
       totPakai += tp; totBaru += tb; totKurang += bk;
-      wsData.push([i, s1p, s1b, s2p, s2b, s3p, s3b, tp, tb, bk, sisaBerjalan]);
+      wsData.push([i, fmt(s1p), fmt(s1b), fmt(s2p), fmt(s2b), fmt(s3p), fmt(s3b), fmt(tp), fmt(tb), fmt(bk), fmt(sisaBerjalan)]);
     }
     wsData.push([]);
-    wsData.push(['TOTAL', totS1P, totS1B, totS2P, totS2B, totS3P, totS3B, totPakai, totBaru, totKurang, sisaBerjalan]);
+    wsData.push(['TOTAL', fmt(totS1P), fmt(totS1B), fmt(totS2P), fmt(totS2B), fmt(totS3P), fmt(totS3B), fmt(totPakai), fmt(totBaru), fmt(totKurang), fmt(sisaBerjalan)]);
     
     const ws = XLSX.utils.aoa_to_sheet(wsData);
     ws['!merges'] = [
