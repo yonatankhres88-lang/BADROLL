@@ -3,49 +3,28 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BadRoll - Log Pemakaian Harian</title>
+<title>BadRoll - Log Pemakaian Harian (Cloud Sync)</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
 <style>
+  /* CSS TEMA LANGIT (SAMA SEPERTI SEBELUMNYA - UNPINNED) */
   * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
-  
-  body {
-    background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 30%, #E0F6FF 70%, #F0F8FF 100%);
-    background-attachment: fixed;
-    min-height: 100vh;
-    padding: 20px;
-    position: relative;
-    overflow-x: hidden;
-  }
-  body::before, body::after {
-    content: ''; position: fixed; background: rgba(255,255,255,0.6); border-radius: 50%; z-index: 0; pointer-events: none;
-  }
+  body { background: linear-gradient(180deg, #87CEEB 0%, #B0E0E6 30%, #E0F6FF 70%, #F0F8FF 100%); background-attachment: fixed; min-height: 100vh; padding: 20px; position: relative; overflow-x: hidden; }
+  body::before, body::after { content: ''; position: fixed; background: rgba(255,255,255,0.6); border-radius: 50%; z-index: 0; pointer-events: none; }
   body::before { width: 200px; height: 80px; top: 10%; left: 5%; box-shadow: 60px -20px 0 -10px rgba(255,255,255,0.6), 120px 0 0 -20px rgba(255,255,255,0.6); }
   body::after { width: 180px; height: 70px; top: 20%; right: 10%; box-shadow: 50px -15px 0 -10px rgba(255,255,255,0.6), 100px 5px 0 -15px rgba(255,255,255,0.6); }
   
-  .container {
-    max-width: 1500px; margin: 0 auto; background: rgba(255,255,255,0.95); border-radius: 20px;
-    box-shadow: 0 20px 60px rgba(135,206,235,0.4); overflow: hidden; position: relative; z-index: 1; backdrop-filter: blur(10px);
-  }
-  
-  .header {
-    background: linear-gradient(135deg, #4A90E2 0%, #5BA3F5 50%, #7FB3D5 100%);
-    color: #fff; padding: 30px 25px; text-align: center; position: relative; overflow: hidden;
-  }
+  .container { max-width: 1500px; margin: 0 auto; background: rgba(255,255,255,0.95); border-radius: 20px; box-shadow: 0 20px 60px rgba(135,206,235,0.4); overflow: hidden; position: relative; z-index: 1; backdrop-filter: blur(10px); }
+  .header { background: linear-gradient(135deg, #4A90E2 0%, #5BA3F5 50%, #7FB3D5 100%); color: #fff; padding: 30px 25px; text-align: center; position: relative; overflow: hidden; }
   .header::before { content: '🕊️'; position: absolute; top: 10px; left: 30px; font-size: 2em; opacity: 0.3; animation: fly 8s ease-in-out infinite; }
   .header::after { content: '🕊️'; position: absolute; top: 15px; right: 40px; font-size: 1.5em; opacity: 0.3; animation: fly 10s ease-in-out infinite reverse; }
   @keyframes fly { 0%, 100% { transform: translateX(0) translateY(0); } 50% { transform: translateX(20px) translateY(-10px); } }
   .header h1 { font-size: 2.2em; letter-spacing: 2px; margin-bottom: 8px; text-shadow: 2px 2px 4px rgba(0,0,0,0.2); }
   .header p { opacity: 0.95; font-size: 1em; text-shadow: 1px 1px 2px rgba(0,0,0,0.15); }
   
-  .control-bar {
-    padding: 20px 25px; background: linear-gradient(180deg, #F0F8FF 0%, #E6F3FF 100%);
-    border-bottom: 2px solid #B0E0E6; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between;
-  }
+  .control-bar { padding: 20px 25px; background: linear-gradient(180deg, #F0F8FF 0%, #E6F3FF 100%); border-bottom: 2px solid #B0E0E6; display: flex; flex-wrap: wrap; gap: 15px; align-items: center; justify-content: space-between; }
   .control-group { display: flex; gap: 15px; flex-wrap: wrap; align-items: center; }
   .control-bar label { font-weight: 700; color: #2C5F8A; margin-right: 5px; font-size: 0.95em; }
-  .control-bar select, .control-bar input {
-    padding: 8px 12px; border: 2px solid #7FB3D5; border-radius: 8px; font-size: 1em; background: #fff; color: #2C5F8A; font-weight: 600; transition: all 0.2s;
-  }
+  .control-bar select, .control-bar input { padding: 8px 12px; border: 2px solid #7FB3D5; border-radius: 8px; font-size: 1em; background: #fff; color: #2C5F8A; font-weight: 600; transition: all 0.2s; }
   .control-bar input[type="number"] { width: 130px; }
   .control-bar select:focus, .control-bar input:focus { outline: none; border-color: #4A90E2; box-shadow: 0 0 0 3px rgba(74,144,226,0.2); }
   
@@ -56,74 +35,36 @@
   .btn-next { background: linear-gradient(135deg, #7FB3D5, #5BA3F5); }
   .btn-review { background: linear-gradient(135deg, #F39C12, #E67E22); }
 
-  .info-box {
-    margin: 20px 25px 0; padding: 20px; background: linear-gradient(135deg, #4A90E2 0%, #7FB3D5 100%);
-    color: #fff; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; box-shadow: 0 8px 20px rgba(74,144,226,0.3);
-  }
+  .info-box { margin: 20px 25px 0; padding: 20px; background: linear-gradient(135deg, #4A90E2 0%, #7FB3D5 100%); color: #fff; border-radius: 12px; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; box-shadow: 0 8px 20px rgba(74,144,226,0.3); }
   .info-item { background: rgba(255,255,255,0.2); padding: 15px; border-radius: 10px; backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.3); }
   .info-item .label { font-size: 0.85em; opacity: 0.9; margin-bottom: 5px; }
   .info-item .value { font-size: 1.6em; font-weight: 700; }
   .info-item.highlight { background: rgba(255,255,255,0.35); border-color: #fff; }
 
-  .input-buttons {
-    padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%);
-    display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; border-bottom: 2px solid #B0E0E6;
-  }
-  .btn-input {
-    padding: 15px 30px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1.1em;
-    transition: all 0.25s; color: #fff; min-width: 180px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  }
+  .input-buttons { padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%); display: flex; gap: 15px; justify-content: center; flex-wrap: wrap; border-bottom: 2px solid #B0E0E6; }
+  .btn-input { padding: 15px 30px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1.1em; transition: all 0.25s; color: #fff; min-width: 180px; text-shadow: 1px 1px 2px rgba(0,0,0,0.2); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   .btn-input:hover { transform: translateY(-3px); box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
   .btn-shift1 { background: linear-gradient(135deg, #E74C3C, #C0392B); }
   .btn-shift2 { background: linear-gradient(135deg, #F39C12, #D68910); }
   .btn-shift3 { background: linear-gradient(135deg, #27AE60, #1E8449); }
 
-  /* TABEL NORMAL (UNPIN / TANPA STICKY) */
-  .table-wrapper {
-    padding: 20px;
-    overflow: auto;
-    max-height: 600px;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    background: #fff;
-    font-size: 0.9em;
-  }
-  thead th {
-    background: linear-gradient(180deg, #2C5F8A, #1E4566);
-    color: #fff; padding: 12px 8px; text-align: center; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px;
-    border: 1px solid #1E4566;
-    /* TIDAK ADA POSITION STICKY */
-  }
+  .table-wrapper { padding: 20px; overflow: auto; max-height: 600px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 0.9em; }
+  thead th { background: linear-gradient(180deg, #2C5F8A, #1E4566); color: #fff; padding: 12px 8px; text-align: center; font-size: 0.85em; text-transform: uppercase; letter-spacing: 0.5px; border: 1px solid #1E4566; }
   th.shift1 { background: linear-gradient(180deg, #E74C3C, #C0392B) !important; border-color: #A93226; }
   th.shift2 { background: linear-gradient(180deg, #F39C12, #D68910) !important; border-color: #B9770E; }
   th.shift3 { background: linear-gradient(180deg, #27AE60, #1E8449) !important; border-color: #196F3D; }
   th.total-col { background: linear-gradient(180deg, #8E44AD, #6C3483) !important; border-color: #5B2C6F; }
   th.sisa-col { background: linear-gradient(180deg, #16A085, #0E6655) !important; border-color: #0B5345; }
   
-  tbody td {
-    padding: 8px;
-    border: 1px solid #D4ECFF;
-    text-align: center;
-    background: #fff;
-  }
+  tbody td { padding: 8px; border: 1px solid #D4ECFF; text-align: center; background: #fff; }
   td.tgl-col { background: linear-gradient(180deg, #E6F3FF, #D4ECFF); font-weight: 700; color: #2C5F8A; width: 60px; }
   td.calc-col { background: linear-gradient(180deg, #FFF9E6, #FFF3CD); font-weight: 700; color: #B9770E; }
   td.sisa-col { background: linear-gradient(180deg, #E8F8F5, #D1F2EB); font-weight: 700; color: #0B5345; }
   td.sisa-col.negative { background: linear-gradient(180deg, #FDEDEC, #FADBD8); color: #922B21; }
   
-  tfoot {
-    background: linear-gradient(135deg, #4A90E2, #7FB3D5);
-    /* TIDAK ADA POSITION STICKY */
-  }
-  .total-row td {
-    padding: 15px 8px;
-    border: 1px solid #2C5F8A;
-    color: #fff;
-    font-weight: 700;
-    font-size: 1.05em;
-  }
+  tfoot { background: linear-gradient(135deg, #4A90E2, #7FB3D5); }
+  .total-row td { padding: 15px 8px; border: 1px solid #2C5F8A; color: #fff; font-weight: 700; font-size: 1.05em; }
   
   .btn-edit { padding: 4px 8px; border: none; border-radius: 4px; cursor: pointer; font-size: 0.8em; margin: 2px; transition: all 0.2s; font-weight: 700; }
   .btn-edit:hover { transform: scale(1.1); }
@@ -131,14 +72,8 @@
   .btn-edit-s2 { background: #F39C12; color: #fff; }
   .btn-edit-s3 { background: #27AE60; color: #fff; }
   
-  .action-bar {
-    padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%);
-    border-top: 2px solid #B0E0E6; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap;
-  }
-  .btn {
-    padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1em;
-    transition: all 0.25s; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.1);
-  }
+  .action-bar { padding: 20px 25px; background: linear-gradient(180deg, #E6F3FF 0%, #D4ECFF 100%); border-top: 2px solid #B0E0E6; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; }
+  .btn { padding: 12px 24px; border: none; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 1em; transition: all 0.25s; display: inline-flex; align-items: center; gap: 8px; color: #fff; text-shadow: 1px 1px 2px rgba(0,0,0,0.15); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
   .btn:hover { transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
   .btn-export { background: linear-gradient(135deg, #8E44AD, #6C3483); }
   .btn-export-month { background: linear-gradient(135deg, #27AE60, #1E8449); }
@@ -147,19 +82,12 @@
 
   .modal-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(44,95,138,0.5); backdrop-filter: blur(4px); z-index: 1000; justify-content: center; align-items: center; }
   .modal-overlay.show { display: flex; }
-  .modal {
-    background: linear-gradient(180deg, #fff 0%, #F0F8FF 100%); border-radius: 15px; padding: 30px; min-width: 450px; max-width: 600px;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideIn 0.3s; border: 2px solid #7FB3D5; max-height: 90vh; overflow-y: auto; position: relative;
-  }
+  .modal { background: linear-gradient(180deg, #fff 0%, #F0F8FF 100%); border-radius: 15px; padding: 30px; min-width: 450px; max-width: 600px; box-shadow: 0 20px 60px rgba(0,0,0,0.3); animation: slideIn 0.3s; border: 2px solid #7FB3D5; max-height: 90vh; overflow-y: auto; position: relative; }
   @keyframes slideIn { from { transform: translateY(-50px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
   .modal-header { font-size: 1.5em; font-weight: 700; margin-bottom: 20px; padding-bottom: 15px; border-bottom: 2px solid #B0E0E6; color: #2C5F8A; padding-right: 40px; }
   .modal-header.shift1 { color: #E74C3C; } .modal-header.shift2 { color: #F39C12; } .modal-header.shift3 { color: #27AE60; }
   
-  .modal-close {
-    position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; border: none;
-    background: linear-gradient(135deg, #E74C3C, #C0392B); color: #fff; border-radius: 50%; font-size: 1.2em; font-weight: 700;
-    cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.2);
-  }
+  .modal-close { position: absolute; top: 15px; right: 15px; width: 35px; height: 35px; border: none; background: linear-gradient(135deg, #E74C3C, #C0392B); color: #fff; border-radius: 50%; font-size: 1.2em; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
   .modal-close:hover { transform: scale(1.1) rotate(90deg); background: linear-gradient(135deg, #C0392B, #922B21); }
   
   .form-group { margin-bottom: 20px; }
@@ -189,6 +117,7 @@
 
   .toast { position: fixed; top: 20px; right: 20px; padding: 15px 25px; background: linear-gradient(135deg, #27AE60, #1E8449); color: #fff; border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); transform: translateX(400px); transition: transform 0.4s; z-index: 2000; font-weight: 600; }
   .toast.show { transform: translateX(0); } .toast.error { background: linear-gradient(135deg, #E74C3C, #C0392B); } .toast.warning { background: linear-gradient(135deg, #F39C12, #D68910); }
+  .toast.loading { background: linear-gradient(135deg, #3498db, #2980b9); }
   
   @media (max-width: 768px) { .header h1 { font-size: 1.3em; } table { font-size: 0.75em; } th, td { padding: 4px 2px; } .modal { min-width: 90%; padding: 20px; } .control-bar { flex-direction: column; align-items: stretch; } .date-row { grid-template-columns: 1fr; } }
 </style>
@@ -198,7 +127,7 @@
 <div class="container">
   <div class="header">
     <h1>🕊️ BADROLL - LOG PEMAKAIAN HARIAN</h1>
-    <p>Multi Shift (3 Shift) • Export Excel Rapi • Tema Langit</p>
+    <p>☁️ Cloud Sync • Multi Shift • Export Excel Rapi</p>
   </div>
 
   <div class="control-bar">
@@ -267,7 +196,7 @@
   </div>
 
   <div class="footer">
-    🕊️ BadRoll App 2026 | Rumus: Berkurang = Pemakaian − Baru | Sisa Akhir = Saldo Awal − Total Berkurang
+    🕊️ BadRoll App 2026 | ☁️ Cloud Sync via JSONBin | Rumus: Berkurang = Pemakaian − Baru
   </div>
 </div>
 
@@ -319,14 +248,59 @@
 <div class="toast" id="toast">Data berhasil disimpan!</div>
 
 <script>
+  // ==========================================
+  // ⚙️ KONFIGURASI JSONBIN (GANTI BAGIAN INI!)
+  // ==========================================
+  const BIN_ID = '6b24d2a326847e55ce61d091'; 
+  const API_KEY = '$2a$10$rc3kDyhlaTsKNw1TfFP/8uQAP7J78W6.VTpyShXEV8lSKD81BjH0O'; 
+  // ==========================================
+
   const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let currentShift = 0;
   let pendingData = null;
   
+  // Struktur data utama di Cloud
+  let appData = { data: {}, saldo: {} };
+
   const bulanSelect = document.getElementById('bulan');
   BULAN.forEach((b) => { const opt = document.createElement('option'); opt.value = b; opt.textContent = b.toUpperCase(); bulanSelect.appendChild(opt); });
   const tahunSelect = document.getElementById('inputTahun');
   for (let y = 2024; y <= 2030; y++) { const opt = document.createElement('option'); opt.value = y; opt.textContent = y; tahunSelect.appendChild(opt); }
+
+  // === FUNGSI CLOUD SYNC ===
+  async function fetchCloudData() {
+    showToast('☁️ Mengambil data dari server...', 'loading');
+    try {
+      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, {
+        headers: { 'X-Master-Key': API_KEY }
+      });
+      const result = await res.json();
+      if (result.record) {
+        appData = result.record;
+        if (!appData.data) appData.data = {};
+        if (!appData.saldo) appData.saldo = {};
+      }
+    } catch (e) {
+      console.error("Gagal ambil data:", e);
+      showToast('⚠️ Gagal koneksi ke server!', 'error');
+    }
+  }
+
+  async function saveCloudData() {
+    try {
+      await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Master-Key': API_KEY
+        },
+        body: JSON.stringify(appData)
+      });
+    } catch (e) {
+      console.error("Gagal simpan data:", e);
+      showToast('⚠️ Gagal menyimpan ke server!', 'error');
+    }
+  }
 
   function getDaysInMonth(bulan, tahun) { const idx = BULAN.indexOf(bulan) + 1; return new Date(tahun, idx, 0).getDate(); }
 
@@ -351,7 +325,11 @@
   }
 
   function calculateAll() {
-    const saldoAwal = parseFloat(document.getElementById('saldoAwal').value) || 0;
+    const bulan = document.getElementById('bulan').value;
+    const tahun = document.getElementById('tahun').value;
+    const saldoAwal = appData.saldo[`${bulan}_${tahun}`] || 0;
+    document.getElementById('saldoAwal').value = saldoAwal;
+
     let totS1P=0, totS1B=0, totS2P=0, totS2B=0, totS3P=0, totS3B=0, totPakai=0, totBaru=0, totKurang=0;
     let sisaBerjalan = saldoAwal;
     
@@ -387,10 +365,12 @@
     document.getElementById('infoSisaAkhir').textContent = sisaBerjalan.toLocaleString('id-ID');
   }
 
-  function updateSaldoAwal() {
+  async function updateSaldoAwal() {
     const bulan = document.getElementById('bulan').value;
     const tahun = document.getElementById('tahun').value;
-    localStorage.setItem(`badroll_saldo_${bulan}_${tahun}`, document.getElementById('saldoAwal').value);
+    const saldo = document.getElementById('saldoAwal').value;
+    appData.saldo[`${bulan}_${tahun}`] = parseFloat(saldo) || 0;
+    await saveCloudData();
     calculateAll();
   }
 
@@ -410,10 +390,9 @@
     const monthList = document.getElementById('monthList');
     monthList.innerHTML = '';
     BULAN.forEach(bulan => {
-      const key = `badroll_data_${bulan}_${tahun}`;
-      const saved = localStorage.getItem(key);
-      const hasData = saved && Object.keys(JSON.parse(saved)).length > 0;
-      const saldoAwal = localStorage.getItem(`badroll_saldo_${bulan}_${tahun}`) || 0;
+      const key = `${bulan}_${tahun}`;
+      const hasData = appData.data[key] && Object.keys(appData.data[key]).length > 0;
+      const saldoAwal = appData.saldo[key] || 0;
       const li = document.createElement('li');
       li.className = 'month-item' + (hasData ? ' has-data' : '');
       li.innerHTML = `<div class="month-name">${bulan} ${tahun} ${hasData ? '✅' : '⚪'}</div><div class="month-info">Saldo Awal: ${saldoAwal} ${hasData ? '• Ada Data' : '• Belum Ada Data'}</div>`;
@@ -485,25 +464,27 @@
     const tahun = document.getElementById('inputTahun').value;
     const pemakaian = parseFloat(document.getElementById('inputPemakaian').value) || 0;
     const baru = parseFloat(document.getElementById('inputBaru').value) || 0;
-    const key = `badroll_data_${bulan}_${tahun}`;
-    const saved = localStorage.getItem(key);
-    const data = saved ? JSON.parse(saved) : {};
-    if (data[tanggal] && data[tanggal][`s${currentShift}p`] !== undefined) {
+    const key = `${bulan}_${tahun}`;
+    
+    if (!appData.data[key]) appData.data[key] = {};
+    if (appData.data[key][tanggal] && appData.data[key][tanggal][`s${currentShift}p`] !== undefined) {
       pendingData = { tanggal, bulan, tahun, pemakaian, baru };
       document.getElementById('confirmOverlay').classList.add('show');
       return;
     }
-    saveToStorage(tanggal, bulan, tahun, pemakaian, baru);
+    saveToCloud(tanggal, bulan, tahun, pemakaian, baru);
   }
 
-  function saveToStorage(tanggal, bulan, tahun, pemakaian, baru) {
-    const key = `badroll_data_${bulan}_${tahun}`;
-    const saved = localStorage.getItem(key);
-    const data = saved ? JSON.parse(saved) : {};
-    if (!data[tanggal]) data[tanggal] = {};
-    data[tanggal][`s${currentShift}p`] = pemakaian;
-    data[tanggal][`s${currentShift}b`] = baru;
-    localStorage.setItem(key, JSON.stringify(data));
+  async function saveToCloud(tanggal, bulan, tahun, pemakaian, baru) {
+    const key = `${bulan}_${tahun}`;
+    if (!appData.data[key]) appData.data[key] = {};
+    if (!appData.data[key][tanggal]) appData.data[key][tanggal] = {};
+    
+    appData.data[key][tanggal][`s${currentShift}p`] = pemakaian;
+    appData.data[key][tanggal][`s${currentShift}b`] = baru;
+    
+    await saveCloudData();
+    
     const activeBulan = document.getElementById('bulan').value;
     const activeTahun = document.getElementById('tahun').value;
     if (bulan === activeBulan && tahun == activeTahun) {
@@ -512,46 +493,43 @@
       calculateAll();
     }
     closeForm();
-    showToast('✅ Data berhasil disimpan!');
+    showToast('✅ Data berhasil disimpan ke Cloud!');
   }
 
   function confirmOverwrite(overwrite) {
     document.getElementById('confirmOverlay').classList.remove('show');
     if (overwrite && pendingData) {
       const { tanggal, bulan, tahun, pemakaian, baru } = pendingData;
-      saveToStorage(tanggal, bulan, tahun, pemakaian, baru);
-      showToast('✅ Data berhasil diperbarui!');
+      saveToCloud(tanggal, bulan, tahun, pemakaian, baru);
+      showToast('✅ Data berhasil diperbarui di Cloud!');
     } else { showToast('⚠️ Data tidak diubah', 'warning'); closeForm(); }
   }
 
-  function loadData() {
+  async function loadData() {
+    await fetchCloudData();
     initTable();
     const bulan = document.getElementById('bulan').value;
     const tahun = document.getElementById('tahun').value;
-    document.getElementById('saldoAwal').value = localStorage.getItem(`badroll_saldo_${bulan}_${tahun}`) || 0;
-    const key = `badroll_data_${bulan}_${tahun}`;
-    const saved = localStorage.getItem(key);
-    if (saved) {
-      const data = JSON.parse(saved);
-      Object.keys(data).forEach(tanggal => {
-        const t = parseInt(tanggal); const d = data[tanggal];
-        if (d.s1p !== undefined) document.getElementById(`s1p-${t}`).textContent = d.s1p;
-        if (d.s1b !== undefined) document.getElementById(`s1b-${t}`).textContent = d.s1b;
-        if (d.s2p !== undefined) document.getElementById(`s2p-${t}`).textContent = d.s2p;
-        if (d.s2b !== undefined) document.getElementById(`s2b-${t}`).textContent = d.s2b;
-        if (d.s3p !== undefined) document.getElementById(`s3p-${t}`).textContent = d.s3p;
-        if (d.s3b !== undefined) document.getElementById(`s3b-${t}`).textContent = d.s3b;
-      });
-      calculateAll();
-    }
+    const key = `${bulan}_${tahun}`;
+    const data = appData.data[key] || {};
+    
+    Object.keys(data).forEach(tanggal => {
+      const t = parseInt(tanggal); const d = data[tanggal];
+      if (d.s1p !== undefined) document.getElementById(`s1p-${t}`).textContent = d.s1p;
+      if (d.s1b !== undefined) document.getElementById(`s1b-${t}`).textContent = d.s1b;
+      if (d.s2p !== undefined) document.getElementById(`s2p-${t}`).textContent = d.s2p;
+      if (d.s2b !== undefined) document.getElementById(`s2b-${t}`).textContent = d.s2b;
+      if (d.s3p !== undefined) document.getElementById(`s3p-${t}`).textContent = d.s3p;
+      if (d.s3b !== undefined) document.getElementById(`s3b-${t}`).textContent = d.s3b;
+    });
+    calculateAll();
   }
 
   function createMonthSheet(bulan, tahun, wb) {
     const days = getDaysInMonth(bulan, tahun);
-    const saldoAwal = parseFloat(localStorage.getItem(`badroll_saldo_${bulan}_${tahun}`)) || 0;
-    const key = `badroll_data_${bulan}_${tahun}`;
-    const saved = localStorage.getItem(key);
-    const data = saved ? JSON.parse(saved) : {};
+    const key = `${bulan}_${tahun}`;
+    const saldoAwal = appData.saldo[key] || 0;
+    const data = appData.data[key] || {};
     
     const styleTitle = { font: { bold: true, color: { rgb: "FFFFFF" }, sz: 14 }, fill: { fgColor: { rgb: "2C5F8A" } }, alignment: { horizontal: "center", vertical: "center" } };
     const styleHeader = { font: { bold: true, color: { rgb: "FFFFFF" }, sz: 10 }, fill: { fgColor: { rgb: "4A90E2" } }, alignment: { horizontal: "center", vertical: "center" }, border: { top: {style:"thin"}, bottom: {style:"thin"}, left: {style:"thin"}, right: {style:"thin"} } };
