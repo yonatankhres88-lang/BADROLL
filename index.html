@@ -99,8 +99,7 @@
   .month-item.has-data { border-left: 5px solid #27AE60; background: linear-gradient(180deg, #E8F8F5, #D1F2EB); }
   .month-item.has-data .month-name { color: #27AE60; }
   .toast { position: fixed; top: 20px; right: 20px; padding: 15px 25px; background: linear-gradient(135deg, #27AE60, #1E8449); color: #fff; border-radius: 10px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); transform: translateX(400px); transition: transform 0.4s; z-index: 2000; font-weight: 600; }
-  .toast.show { transform: translateX(0); } .toast.error { background: linear-gradient(135deg, #E74C3C, #C0392B); } .toast.warning { background: linear-gradient(135deg, #F39C12, #D68910); }
-  .toast.loading { background: linear-gradient(135deg, #3498db, #2980b9); }
+  .toast.show { transform: translateX(0); } .toast.error { background: linear-gradient(135deg, #E74C3C, #C0392B); } .toast.warning { background: linear-gradient(135deg, #F39C12, #D68910); } .toast.loading { background: linear-gradient(135deg, #3498db, #2980b9); }
   @media (max-width: 768px) { .header h1 { font-size: 1.3em; } table { font-size: 0.75em; } th, td { padding: 4px 2px; } .modal { min-width: 90%; padding: 20px; } .control-bar { flex-direction: column; align-items: stretch; } .date-row { grid-template-columns: 1fr; } }
 </style>
 </head>
@@ -109,7 +108,7 @@
 <div class="container">
   <div class="header">
     <h1>🕊️ BADROLL - LOG PEMAKAIAN HARIAN</h1>
-    <p>☁️ Cloud Sync • Multi Shift • Export Excel Rapi</p>
+    <p>☁️ Cloud Sync via GitHub Gist • Multi Shift • Export Excel Rapi</p>
   </div>
 
   <div class="control-bar">
@@ -182,7 +181,7 @@
   </div>
 
   <div class="footer">
-    🕊️ BadRoll App 2026 | ☁️ Cloud Sync via JSONBin | Rumus: Berkurang = Pemakaian − Baru
+    🕊️ BadRoll App 2026 | ☁️ Cloud Sync via GitHub Gist | Rumus: Berkurang = Pemakaian − Baru
   </div>
 </div>
 
@@ -252,16 +251,18 @@
 
 <script>
   // ==========================================
-  // ⚙️ KONFIGURASI JSONBIN (GANTI DENGAN KODE ANDA!)
+  // ⚙️ KONFIGURASI GITHUB GIST (GANTI DENGAN KODE ANDA!)
   // ==========================================
-  const BIN_ID = '6b24d2a326847e55ce61d091'; 
-  const API_KEY = '$2a$10$rc3kDyhlaTsKNw1TfFP/8uQAP7J78W6.VTpyShXEV8lSKD81BjH0O'; 
+  const GIST_ID = '03332ea0be9198d716b8fa233b7a0a37';
+  const GITHUB_TOKEN = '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';
+  const GIST_FILENAME = 'badroll_data.json';
   // ==========================================
 
   const BULAN = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
   let currentShift = 0;
   let pendingData = null;
   let appData = { data: {}, saldo: {} };
+  let gistVersion = null;
 
   const fmt = (v) => (v === 0 || v === '' || v === null || v === undefined) ? '-' : v;
 
@@ -270,6 +271,7 @@
   const tahunSelect = document.getElementById('inputTahun');
   for (let y = 2024; y <= 2030; y++) { const opt = document.createElement('option'); opt.value = y; opt.textContent = y; tahunSelect.appendChild(opt); }
 
+  // === MODAL KODE AKSES SALDO AWAL ===
   function bukaModalSaldo() {
     const el = document.getElementById('saldoAwal');
     if (!el.hasAttribute('readonly')) { el.focus(); el.select(); return; }
@@ -306,26 +308,61 @@
     }
   });
 
+  // === FUNGSI CLOUD SYNC VIA GITHUB GIST ===
   async function fetchCloudData() {
-    showToast('☁️ Mengambil data dari server...', 'loading');
+    showToast('☁️ Mengambil data dari Gist...', 'loading');
     try {
-      const res = await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}/latest`, { headers: { 'X-Master-Key': API_KEY } });
+      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+        headers: {
+          'Authorization': `token ${GITHUB_TOKEN}`,
+          'Accept': 'application/vnd.github.v3+json'
+        }
+      });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
       const result = await res.json();
-      if (result.record) {
-        appData = result.record;
+      if (result.files && result.files[GIST_FILENAME]) {
+        const content = result.files[GIST_FILENAME].content;
+        appData = JSON.parse(content);
         if (!appData.data) appData.data = {};
         if (!appData.saldo) appData.saldo = {};
+        gistVersion = result.updated_at;
       }
-    } catch (e) { console.error("Gagal ambil data:", e); showToast('⚠️ Gagal koneksi ke server!', 'error'); }
+      showToast('✅ Data berhasil dimuat', 'success');
+    } catch (e) {
+      console.error("Gagal ambil data:", e);
+      showToast('⚠️ Gagal koneksi ke Gist! Cek Token & Gist ID', 'error');
+    }
   }
 
   async function saveCloudData() {
     try {
-      await fetch(`https://api.jsonbin.io/v3/b/${BIN_ID}`, {
-        method: 'PUT', headers: { 'Content-Type': 'application/json', 'X-Master-Key': API_KEY },
-        body: JSON.stringify(appData)
+      const res = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `token ${GITHUB_TOKEN}`,
+          'Accept': 'application/vnd.github.v3+json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          files: {
+            [GIST_FILENAME]: {
+              content: JSON.stringify(appData, null, 2)
+            }
+          }
+        })
       });
-    } catch (e) { console.error("Gagal simpan data:", e); showToast('⚠️ Gagal menyimpan ke server!', 'error'); }
+      if (!res.ok) {
+        const err = await res.json();
+        throw new Error(err.message || 'HTTP ' + res.status);
+      }
+      const result = await res.json();
+      gistVersion = result.updated_at;
+      return true;
+    } catch (e) {
+      console.error("Gagal simpan data:", e);
+      showToast('⚠️ Gagal menyimpan ke Gist!', 'error');
+      return false;
+    }
   }
 
   function getDaysInMonth(bulan, tahun) { const idx = BULAN.indexOf(bulan) + 1; return new Date(tahun, idx, 0).getDate(); }
@@ -396,9 +433,11 @@
     const tahun = document.getElementById('tahun').value;
     const saldo = document.getElementById('saldoAwal').value;
     appData.saldo[`${bulan}_${tahun}`] = parseFloat(saldo) || 0;
-    await saveCloudData();
-    calculateAll();
-    showToast('💾 Saldo Awal tersimpan ke Cloud', 'success');
+    const ok = await saveCloudData();
+    if (ok) {
+      calculateAll();
+      showToast('💾 Saldo Awal tersimpan ke Cloud', 'success');
+    }
   }
 
   function navigateMonth(direction) {
@@ -510,7 +549,8 @@
     appData.data[key][tanggal][`s${currentShift}p`] = pemakaian;
     appData.data[key][tanggal][`s${currentShift}b`] = baru;
     
-    await saveCloudData();
+    const ok = await saveCloudData();
+    if (!ok) return;
     
     const activeBulan = document.getElementById('bulan').value;
     const activeTahun = document.getElementById('tahun').value;
@@ -528,7 +568,6 @@
     if (overwrite && pendingData) {
       const { tanggal, bulan, tahun, pemakaian, baru } = pendingData;
       saveToCloud(tanggal, bulan, tahun, pemakaian, baru);
-      showToast('✅ Data berhasil diperbarui di Cloud!');
     } else { showToast('⚠️ Data tidak diubah', 'warning'); closeForm(); }
   }
 
